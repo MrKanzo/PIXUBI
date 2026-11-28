@@ -30,7 +30,7 @@ internal class Esp32Bridge(context:Context){
     private var pet:WorldPet?=WorldStorage.load(app)
     private data class Pose(val action:String,val face:String,val view:String,val x:Int,val speech:String)
     private var pose:Pose?=null
-    fun setEnabled(value:Boolean){
+    fun setSyncEnabled(value:Boolean){
         enabled=value&&!BuildConfig.PLAY_DISTRIBUTION
         prefs.edit().putBoolean("enabled",enabled).apply()
         status=if(enabled)"Пошук ESP32…" else "Вимкнено"
@@ -103,7 +103,7 @@ internal class Esp32Bridge(context:Context){
                     Text("Синхронізація OLED",style=MaterialTheme.typography.titleMedium)
                     Text(bridge.status,style=MaterialTheme.typography.bodySmall)
                 }
-                Switch(checked=bridge.enabled,onCheckedChange={bridge.setEnabled(it)})
+                Switch(checked=bridge.enabled,onCheckedChange={bridge.setSyncEnabled(it)})
             }
             HorizontalDivider()
             Text("1. Проший ESP32 прошивкою PIXUBI Bridge 1.")
