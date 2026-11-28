@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Internet only for optional GitHub Releases update checks; all gameplay is offline. -->
+    <!-- Internet for optional updates and local ESP32 bridge; gameplay remains offline. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/pixubi_network_security"
         android:label="PIXUBI"
         android:icon="@drawable/ic_pixubi_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"

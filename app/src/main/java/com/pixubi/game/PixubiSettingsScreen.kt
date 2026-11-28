@@ -42,6 +42,7 @@ internal fun PixubiSettingsScreen(
     onTestNotification: () -> Unit,
     currentSeries: RobotSeries,
     previewSeries: RobotSeries?,
+    esp32: Esp32Bridge,
     onSettingsChange: (SoundSettings) -> Unit,
     onPreviewSeries: (RobotSeries) -> Unit,
     onTestSound: () -> Unit,
@@ -73,6 +74,7 @@ internal fun PixubiSettingsScreen(
         "tracks" -> "Саундтреки"
         "notifications" -> "Сповіщення"
         "updates" -> "Оновлення"
+        "esp32" -> "ESP32 · фізичний робот"
         else -> "Налаштування"
     }
     Column(
@@ -94,6 +96,7 @@ internal fun PixubiSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 when (page) {
+                    "esp32" -> Esp32Settings(esp32)
                     "sound" -> {
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF24334F)),
             shape = RoundedCornerShape(18.dp)) {
@@ -237,6 +240,7 @@ internal fun PixubiSettingsScreen(
                         SettingsMenuRow("◈", "Саундтреки", "Середовище: ${(previewSeries ?: currentSeries).title}") { page = "tracks" }
                         SettingsMenuRow("🔔", "Сповіщення",
                             if (!notificationSettings.enabled) "Вимкнено" else if (notificationSettings.quietHours) "Увімкнено · тихі години 22:00–08:00" else "Увімкнено") { page = "notifications" }
+                        if(!BuildConfig.PLAY_DISTRIBUTION) SettingsMenuRow("⌁", "ESP32 · фізичний робот", if(esp32.enabled) esp32.status else "Вимкнено") { page = "esp32" }
                         SettingsMenuRow("↻", "Оновлення", if (BuildConfig.PLAY_DISTRIBUTION) "Google Play · $version" else "Версія $version · " + if (isStableInstall) "стабільна" else "тестова") { page = "updates" }
                         SettingsMenuRow("ⓘ", "Про гру", "Світ · серії · автори") { page = "about" }
                         if (!BuildConfig.PLAY_DISTRIBUTION) {

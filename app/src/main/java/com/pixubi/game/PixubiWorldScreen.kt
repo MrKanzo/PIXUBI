@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,onSound:(PixubiSound)->Unit,onMusicScene:(MusicScene)->Unit={}){
+internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,onSound:(PixubiSound)->Unit,onMusicScene:(MusicScene)->Unit={},esp32:Esp32Bridge?=null){
     val context=LocalContext.current
     var pet by remember(context){mutableStateOf(WorldStorage.load(context))}
     var page by rememberSaveable{mutableStateOf("home")}
@@ -50,6 +50,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
     LaunchedEffect(careEvent){if(careAnimation!=null){delay(1600);careAnimation=null}}
     BackHandler(enabled=page!="home"||building!=null){if(building!=null)building=null else if(page=="construction")page="shop" else page="home"}
     val p=pet
+    SideEffect{esp32?.updatePet(p)}
     val musicScene=when{p?.adventure?.battle!=null->MusicScene.BATTLE;page=="adventure"&&p!=null->MusicScene.EXPEDITION;else->MusicScene.BASE}
     LaunchedEffect(musicScene){onMusicScene(musicScene)}
     if(p==null){
@@ -129,7 +130,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                         if(p.mode==WorldMode.AWAKE&&p.mission==null){
                             careAnimation=RobotAction.WAVE;careEvent++;effect(WorldFx.CONTACT);onSound(PixubiSound.TAP)
                         }
-                    },speech=if(speechEnabled)speech.line else null)
+                    },speech=if(speechEnabled)speech.line else null,esp32=esp32)
                 BaseLocationPanel(p,onReturn={requestReturn()},onWake={save(WorldRules.mode(p,WorldMode.AWAKE,System.currentTimeMillis()))})
                 BaseDistrict(p,onOpen={building=it})
                 WorldMeter("Енергія",p.energy);WorldMeter("Міцність",p.integrity);WorldMeter("Настрій",p.mood)

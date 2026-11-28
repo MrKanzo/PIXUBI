@@ -1,0 +1,5 @@
+# PIXUBI Bridge 1 (ESP32)
+ESP32 DevKit V1 / WROOM-32 + SSD1306 I2C OLED 128×64. Wire VCC→3.3V, GND→GND, SDA→GPIO21, SCL→GPIO22. Address 0x3C.
+Install Arduino ESP32 board support, Adafruit GFX and Adafruit SSD1306. Open PIXUBI_Bridge.ino and upload. Serial Monitor 115200 prints AP status, IP and the unique device password. The password also appears on OLED for 18 seconds after reset; retained in NVS.
+Connect the phone to PIXUBI-Connect, accept Android's no-internet warning, then enable Settings → ESP32 in direct PIXUBI 0.99.19. The game is authoritative; the display animates locally while disconnected, without modifying progress. Firmware and Android use the same protocol (GET /api/info returns PIXUBI/1; POST /api/sync form fields series,tier,level,energy,hp,mood,action,face,view,x,speech returns OK).
+This initial version uses simplified OLED-specific drawings, transliterated speech, and foreground Wi-Fi state mirroring. Not a full framebuffer or standalone game. The AP password is generated locally, never embedded in the APK. Android cleartext allowed only to 192.168.4.1. No WAN/server.

@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:WorldFx,event:Int,
-    modifier:Modifier=Modifier,roam:Boolean=false,onTap:(()->Unit)?=null,speech:RobotSpeech?=null){
+    modifier:Modifier=Modifier,roam:Boolean=false,onTap:(()->Unit)?=null,speech:RobotSpeech?=null,esp32:Esp32Bridge?=null){
     val series=p.series
     val accent=p.skin.accent
     val foreground=LocalPixubiForeground.current
@@ -51,6 +51,8 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
     val flash=remember{Animatable(1f)}
     LaunchedEffect(event,fx){if(fx!=WorldFx.NONE){flash.snapTo(0f);flash.animateTo(1f,tween(if(fx==WorldFx.EVOLVE)2300 else 1400,easing=LinearEasing))}else flash.snapTo(1f)}
     val view=if(canRoam)patrolView else if(KageGait.isLocomotion(displayedAction)||displayedAction==RobotAction.ATTACK)RobotView.RIGHT else RobotView.FRONT
+    SideEffect{esp32?.updatePose(p,displayedAction,face,view,roomX.value,speech?.text)}
+    DisposableEffect(esp32){onDispose{esp32?.clearPose()}}
     Box(modifier.clip(RoundedCornerShape(androidx.compose.ui.unit.Dp(16f))).then(if(onTap!=null)Modifier.clickable(onClick=onTap)else Modifier)){
         HabitatScene(series,ambient,Modifier.fillMaxSize()){
             // One common transform for the robot, ground shadow and local effects.

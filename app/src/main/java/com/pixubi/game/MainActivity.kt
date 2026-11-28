@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
             var currentSeries by remember{mutableStateOf(WorldStorage.load(context)?.series?:RobotSeries.CLASSIC)}
             var auditionSeries by remember{mutableStateOf<RobotSeries?>(null)}
             val audio=remember{PixubiAudio(context)}
+            val esp32=remember{Esp32Bridge(context)}
             val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->
                 if(granted){
                     notificationSettings=notificationSettings.copy(enabled=true)
@@ -69,6 +70,9 @@ class MainActivity : ComponentActivity() {
                 lifecycle.lifecycle.addObserver(observer)
                 onDispose{lifecycle.lifecycle.removeObserver(observer);PixubiNeedsNotifier.markVisible(false);audio.close()}
             }
+            LaunchedEffect(esp32.enabled,foreground){
+                if(esp32.enabled&&foreground)esp32.runSync()
+            }
             val updater=remember{PixubiUpdater(this@MainActivity)}
             var updateDialog by remember{mutableStateOf<PixubiUpdateResult?>(null)}
             var checkingUpdates by remember{mutableStateOf(false)}
@@ -90,13 +94,13 @@ class MainActivity : ComponentActivity() {
                             if(PixubiNeedsNotifier.permissionGranted(context))PixubiNeedsNotifier.sendWorldTest(context)
                             else showUpdateToast("Потрібно дозволити сповіщення PIXUBI.")
                         },
-                        currentSeries=currentSeries,previewSeries=auditionSeries,
+                        currentSeries=currentSeries,previewSeries=auditionSeries,esp32=esp32,
                         onSettingsChange={soundSettings=it;audioStore.save(it)},
                         onPreviewSeries={auditionSeries=it;audio.configure(soundSettings,WorldCatalog.audio(it));audio.effect(PixubiSound.STAR)},
                         onTestSound={audio.effect(PixubiSound.HAPPY)},onCheckUpdates={openUpdates()},
                         isStableInstall=updater.isStableInstall,checkingForUpdates=checkingUpdates,onBack={closeSettings()}
                     )else PixubiWorldScreen(onSettings={auditionSeries=null;showSettings=true;audio.effect(PixubiSound.TAP)},
-                        onSeries={currentSeries=it},onSound={audio.effect(it)},onMusicScene={audio.setMusicScene(it)})
+                        onSeries={currentSeries=it},onSound={audio.effect(it)},onMusicScene={audio.setMusicScene(it)},esp32=esp32)
                 }
                 val notice = updateDialog
                 if (notice != null) {
