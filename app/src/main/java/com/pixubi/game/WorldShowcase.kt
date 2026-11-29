@@ -51,6 +51,7 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
     val flash=remember{Animatable(1f)}
     LaunchedEffect(event,fx){if(fx!=WorldFx.NONE){flash.snapTo(0f);flash.animateTo(1f,tween(if(fx==WorldFx.EVOLVE)2300 else 1400,easing=LinearEasing))}else flash.snapTo(1f)}
     val view=if(canRoam)patrolView else if(KageGait.isLocomotion(displayedAction)||displayedAction==RobotAction.ATTACK)RobotView.RIGHT else RobotView.FRONT
+    val oledModifier=oledRobotMirror(esp32,roomX.value)
     SideEffect{esp32?.updatePose(p,displayedAction,face,view,roomX.value,speech?.text)}
     DisposableEffect(esp32){onDispose{esp32?.clearPose()}}
     Box(modifier.clip(RoundedCornerShape(androidx.compose.ui.unit.Dp(16f))).then(if(onTap!=null)Modifier.clickable(onClick=onTap)else Modifier)){
@@ -73,7 +74,7 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
                     Offset(w*.5f-spread,g-h*.036f),Size(spread*2,h*.072f))
                 drawOval(accent.copy(alpha=.10f),Offset(w*.5f-spread,g-h*.035f),Size(spread*2,h*.07f),style=Stroke(1f))
             }
-            RobotPreview(view,displayedAction,face,RobotLoadout(accent,p.equipment,p.tier,series),phase,false,Modifier.fillMaxSize())
+            RobotPreview(view,displayedAction,face,RobotLoadout(accent,p.equipment,p.tier,series),phase,false,Modifier.fillMaxSize().then(oledModifier))
             Canvas(Modifier.fillMaxSize()){
                 val h=size.height;val w=size.width;val unit=min(w,h)/100f
                 scale(w/100f,h/100f,Offset.Zero){
