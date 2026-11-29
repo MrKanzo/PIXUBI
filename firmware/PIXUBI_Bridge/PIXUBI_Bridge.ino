@@ -1,4 +1,5 @@
 #include <WiFi.h>
+#include <BluetoothSerial.h>
 #include <WebServer.h>
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -8,6 +9,9 @@
 
 Adafruit_SSD1306 oled(128,64,&Wire,-1);
 WebServer server(80);
+BluetoothSerial bt;
+bool btReady=false,btAuthenticated=false,btWasConnected=false,btDiscard=false;
+String btFrame="",linkType="WF";
 Preferences prefs;
 String password, series="CLASSIC",tier="MK1",action="IDLE",face="NEUTRAL",view="FRONT",speech="";
 int level=1,energy=100,hp=100,mood=100,position=50;
@@ -20,7 +24,49 @@ void syncState(){
   if(!server.hasArg("series")||!server.hasArg("energy")||!server.hasArg("action")){server.send(400,"text/plain","BAD");return;}
   series=field("series",12);tier=field("tier",8);action=field("action",12);face=field("face",12);view=field("view",8);speech=field("speech",42);
   level=number("level",1,99);energy=number("energy",0,100);hp=number("hp",0,100);mood=number("mood",0,100);position=number("x",0,100);
-  lastSync=millis();synced=true;server.send(200,"text/plain","OK");
+  lastSync=millis();synced=true;linkType="WF";server.send(200,"text/plain","OK");
+}
+void handleBtFrame(const String& frame){
+  if(frame.startsWith("HELLO|")){
+    btAuthenticated=(frame.substring(6)==password);
+    bt.println(btAuthenticated?"PIXUBI/2":"DENIED");
+    return;
+  }
+  if(!btAuthenticated){bt.println("DENIED");return;}
+  if(frame=="PING"){bt.println("OK");return;}
+  if(!frame.startsWith("SYNC|")){bt.println("BAD");return;}
+  String v[11];int start=5;
+  for(int i=0;i<10;i++){
+    int end=frame.indexOf('|',start);
+    if(end<0){bt.println("BAD");return;}
+    v[i]=frame.substring(start,end);start=end+1;
+  }
+  v[10]=frame.substring(start);
+  series=v[0].substring(0,12);tier=v[1].substring(0,8);
+  level=constrain(v[2].toInt(),1,99);energy=constrain(v[3].toInt(),0,100);
+  hp=constrain(v[4].toInt(),0,100);mood=constrain(v[5].toInt(),0,100);
+  action=v[6].substring(0,12);face=v[7].substring(0,12);view=v[8].substring(0,8);
+  position=constrain(v[9].toInt(),0,100);speech=v[10].substring(0,42);
+  lastSync=millis();synced=true;linkType="BT";bt.println("OK");
+}
+void pollBluetooth(){
+  if(!btReady)return;
+  bool connected=bt.hasClient();
+  if(!connected){
+    btAuthenticated=false;btFrame="";btDiscard=false;btWasConnected=false;return;
+  }
+  if(!btWasConnected){btAuthenticated=false;btFrame="";btDiscard=false;btWasConnected=true;}
+  for(int n=0;n<256&&bt.available();n++){
+    char c=(char)bt.read();
+    if(c=='\r')continue;
+    if(c=='\n'){
+      if(!btDiscard)handleBtFrame(btFrame);
+      btFrame="";btDiscard=false;
+    }else if(!btDiscard){
+      if(btFrame.length()<512)btFrame+=c;
+      else{btFrame="";btDiscard=true;}
+    }
+  }
 }
 void line(int x,int y,int x2,int y2){oled.drawLine(x,y,x2,y2,SSD1306_WHITE);}
 void rect(int x,int y,int w,int h,int r=0){oled.drawRoundRect(x,y,w,h,r,SSD1306_WHITE);}
@@ -65,10 +111,10 @@ void render(){
   if(!displayOK)return;
   oled.clearDisplay();oled.setTextSize(1);oled.setTextColor(SSD1306_WHITE);
   if(!synced&&millis()-bootAt<18000){
-    textAt(0,0,"PIXUBI BRIDGE 1");textAt(0,13,"WiFi: PIXUBI-Connect");textAt(0,26,"Password:");textAt(0,38,password);textAt(0,52,"192.168.4.1");
+    textAt(0,0,"PIXUBI BRIDGE 2");textAt(0,12,"WiFi: PIXUBI-Connect");textAt(0,24,btReady?"BT: PIXUBI-BT":"BT: unavailable");textAt(0,36,"Password:");textAt(0,48,password);
   }else{
     bool online=synced&&millis()-lastSync<6000;
-    textAt(0,0,series+" "+tier);textAt(108,0,online?"ON":"OFF");
+    textAt(0,0,series+" "+tier);textAt(108,0,online?linkType:"OFF");
     bar(0,10,'E',energy);bar(44,10,'H',hp);bar(88,10,'M',mood);
     if(!online&&action!="SLEEP")action="IDLE";
     drawRobot(online);
@@ -86,9 +132,12 @@ void setup(){
   IPAddress ip(192,168,4,1);WiFi.softAPConfig(ip,ip,IPAddress(255,255,255,0));
   bool ok=WiFi.softAP("PIXUBI-Connect",password.c_str(),6,false,2);
   Serial.printf("PIXUBI AP: %s | password: %s | IP: %s\n",ok?"OK":"FAIL",password.c_str(),WiFi.softAPIP().toString().c_str());
+  bt.enableSSP(false,false);
+  btReady=bt.begin("PIXUBI-BT");
+  Serial.printf("PIXUBI Bluetooth: %s\n",btReady?"OK":"FAIL");
   server.on("/api/info",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI/1");});
   server.on("/api/sync",HTTP_POST,syncState);
-  server.on("/",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI Bridge 1. Connect from Android settings.");});
+  server.on("/",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI Bridge 2. Wi-Fi or Bluetooth.");});
   server.begin();bootAt=millis();render();
 }
-void loop(){server.handleClient();if(millis()-lastFrame>=100){lastFrame=millis();render();}delay(2);}
+void loop(){server.handleClient();pollBluetooth();if(millis()-lastFrame>=100){lastFrame=millis();render();}delay(2);}

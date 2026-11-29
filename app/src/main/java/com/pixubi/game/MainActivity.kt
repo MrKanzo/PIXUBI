@@ -70,7 +70,7 @@ class MainActivity : ComponentActivity() {
                 lifecycle.lifecycle.addObserver(observer)
                 onDispose{lifecycle.lifecycle.removeObserver(observer);PixubiNeedsNotifier.markVisible(false);audio.close()}
             }
-            LaunchedEffect(esp32.enabled,foreground){
+            LaunchedEffect(esp32.enabled,foreground,esp32.transport,esp32.deviceAddress,esp32.pairingKey){
                 if(esp32.enabled&&foreground)esp32.runSync()
             }
             val updater=remember{PixubiUpdater(this@MainActivity)}

@@ -1,5 +1,17 @@
 package com.pixubi.game
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import java.io.IOException
+import java.util.UUID
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -27,6 +39,33 @@ internal class Esp32Bridge(context:Context){
         private set
     var status by mutableStateOf("Не підключено")
         private set
+    var transport by mutableStateOf(prefs.getString("transport","wifi") ?: "wifi")
+        private set
+    var deviceAddress by mutableStateOf(prefs.getString("bt_address","") ?: "")
+        private set
+    var pairingKey by mutableStateOf("")
+        private set
+    fun chooseTransport(value:String){
+        transport=value
+        prefs.edit().putString("transport",value).apply()
+        status="Пошук ESP32…"
+    }
+    fun chooseDevice(address:String){
+        deviceAddress=address
+        prefs.edit().putString("bt_address",address).apply()
+    }
+    fun savePairingKey(value:String){pairingKey=value.trim().take(32)}
+    fun bluetoothPermission()=Build.VERSION.SDK_INT<31 ||
+        app.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED
+    private val adapter get()=app.getSystemService(BluetoothManager::class.java)?.adapter
+    @SuppressLint("MissingPermission")
+    fun pairedDevices():List<Pair<String,String>>{
+        if(!bluetoothPermission())return emptyList()
+        return runCatching{
+            adapter?.bondedDevices.orEmpty().map{(it.name?:"Bluetooth") to it.address}
+                .filter{it.first.startsWith("PIXUBI",ignoreCase=true)}.sortedBy{it.second}
+        }.getOrDefault(emptyList())
+    }
     private var pet:WorldPet?=WorldStorage.load(app)
     private data class Pose(val action:String,val face:String,val view:String,val x:Int,val speech:String)
     private var pose:Pose?=null
@@ -52,14 +91,67 @@ internal class Esp32Bridge(context:Context){
             "speech" to oledText(a?.speech.orEmpty()))
     }
     suspend fun runSync(){
-        while(enabled){
-            val data=payload()
-            val result=withContext(Dispatchers.IO){
-                try{exchange(data)}catch(e:CancellationException){throw e}catch(_:Exception){"Немає зв'язку · перевір Wi-Fi та прошивку"}
+        val mode=transport
+        val address=deviceAddress
+        val key=pairingKey
+        val session=BluetoothSession()
+        try{
+            while(enabled){
+                val data=payload()
+                val result=withContext(Dispatchers.IO){
+                    try{
+                        if(mode=="bluetooth")bluetoothExchange(session,address,key,data) else exchange(data)
+                    }catch(e:CancellationException){throw e}catch(_:Exception){
+                        session.close()
+                        if(mode=="bluetooth")"Немає Bluetooth-зв'язку · перевір сполучення та пароль"
+                        else "Немає зв'язку · перевір Wi-Fi та прошивку"
+                    }
+                }
+                if(enabled)status=result
+                delay(if(result.startsWith("Підключено"))650L else 2500L)
             }
-            if(enabled)status=result
-            delay(if(result.startsWith("Підключено"))650L else 2500L)
+        }finally{session.close()}
+    }
+    private class BluetoothSession{
+        var socket:BluetoothSocket?=null
+        fun close(){runCatching{socket?.close()};socket=null}
+        fun command(line:String):String{
+            val s=socket?:throw IOException("No socket")
+            s.outputStream.write((line+"\n").toByteArray(Charsets.UTF_8))
+            s.outputStream.flush()
+            val input=s.inputStream
+            val result=StringBuilder()
+            val end=SystemClock.elapsedRealtime()+2000
+            while(SystemClock.elapsedRealtime()<end){
+                if(input.available()==0){Thread.sleep(15);continue}
+                val c=input.read()
+                if(c<0)throw IOException("Disconnected")
+                if(c==10)return result.toString().trim()
+                if(result.length>=64)throw IOException("Invalid response")
+                result.append(c.toChar())
+            }
+            throw IOException("Timeout")
         }
+    }
+    @SuppressLint("MissingPermission")
+    private fun bluetoothExchange(session:BluetoothSession,address:String,key:String,data:Map<String,String>?):String{
+        if(!bluetoothPermission())return "Дозволь доступ до пристроїв поблизу"
+        val a=adapter?:return "Bluetooth недоступний"
+        if(!a.isEnabled){session.close();return "Увімкни Bluetooth"}
+        if(address.isBlank())return "Вибери сполучений PIXUBI-BT"
+        if(key.length<8)return "Введи пароль з OLED"
+        if(session.socket==null){
+            val device=a.bondedDevices.firstOrNull{it.address==address}?:return "Спочатку сполучи PIXUBI-BT в Android"
+            val s=device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"))
+            session.socket=s
+            s.connect()
+            if(session.command("HELLO|"+key)!="PIXUBI/2"){session.close();return "Невірний пароль або прошивка Bridge 2"}
+        }
+        if(data==null)return if(session.command("PING")=="OK")"Підключено Bluetooth · створи роботика" else throw IOException("Ping failed")
+        val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")
+        val frame="SYNC|"+order.joinToString("|"){data[it].orEmpty().replace('|',' ').replace('\n',' ').replace('\r',' ')}
+        if(session.command(frame)!="OK")throw IOException("Sync failed")
+        return "Підключено Bluetooth · синхронізація активна"
     }
     @Suppress("DEPRECATION")
     private fun exchange(data:Map<String,String>?):String{
@@ -96,6 +188,13 @@ internal class Esp32Bridge(context:Context){
 
 @Composable internal fun Esp32Settings(bridge:Esp32Bridge){
     val context=LocalContext.current
+    val foreground=LocalPixubiForeground.current
+    var devices by remember{mutableStateOf(bridge.pairedDevices())}
+    var keyDraft by remember{mutableStateOf(bridge.pairingKey)}
+    val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){
+        devices=bridge.pairedDevices()
+    }
+    LaunchedEffect(foreground,bridge.transport){if(foreground)devices=bridge.pairedDevices()}
     Card(Modifier.fillMaxWidth()){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){
@@ -106,10 +205,34 @@ internal class Esp32Bridge(context:Context){
                 Switch(checked=bridge.enabled,onCheckedChange={bridge.setSyncEnabled(it)})
             }
             HorizontalDivider()
-            Text("1. Проший ESP32 прошивкою PIXUBI Bridge 1.")
-            Text("2. Відкрий Wi-Fi Android і вибери PIXUBI-Connect. Пароль з'явиться на OLED та у Serial Monitor після запуску.")
-            OutlinedButton(onClick={runCatching{context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))}},modifier=Modifier.fillMaxWidth()){Text("Відкрити Wi-Fi")}
-            Text("3. Залишайся в мережі, навіть якщо Android повідомляє про відсутність інтернету. Увімкни синхронізацію і повернись на базу.")
+            Text("Спосіб підключення")
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                FilterChip(selected=bridge.transport=="wifi",onClick={bridge.chooseTransport("wifi")},label={Text("Wi-Fi")})
+                FilterChip(selected=bridge.transport=="bluetooth",onClick={
+                    bridge.chooseTransport("bluetooth")
+                    if(!bridge.bluetoothPermission()&&Build.VERSION.SDK_INT>=31)permission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                },label={Text("Bluetooth")})
+            }
+            if(bridge.transport=="bluetooth"){
+                Text("Проший Bridge 2, сполучи PIXUBI-BT в налаштуваннях Android. Домашній Wi-Fi може залишатися активним.")
+                if(!bridge.bluetoothPermission()&&Build.VERSION.SDK_INT>=31){
+                    OutlinedButton(onClick={permission.launch(Manifest.permission.BLUETOOTH_CONNECT)}){Text("Дозволити Bluetooth")}
+                }
+                OutlinedButton(onClick={runCatching{context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))}},modifier=Modifier.fillMaxWidth()){Text("Відкрити Bluetooth")}
+                OutlinedButton(onClick={devices=bridge.pairedDevices()},modifier=Modifier.fillMaxWidth()){Text("Оновити список пристроїв")}
+                if(devices.isEmpty())Text("Сполучених PIXUBI-BT поки немає.")
+                devices.forEach{(name,address)->
+                    FilterChip(selected=address==bridge.deviceAddress,onClick={bridge.chooseDevice(address)},label={Text("$name · $address")},modifier=Modifier.fillMaxWidth())
+                }
+                OutlinedTextField(value=keyDraft,onValueChange={keyDraft=it.take(32)},label={Text("Пароль з OLED / Wi-Fi")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+                OutlinedButton(onClick={bridge.savePairingKey(keyDraft)},enabled=keyDraft.trim().length>=8,modifier=Modifier.fillMaxWidth()){Text("Підтвердити пароль")}
+                Text("Пароль зберігається лише до закриття гри.")
+            }else{
+                Text("Вибери Wi-Fi PIXUBI-Connect. Пароль з'явиться на OLED та у Serial Monitor після запуску.")
+                OutlinedButton(onClick={runCatching{context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))}},modifier=Modifier.fillMaxWidth()){Text("Відкрити Wi-Fi")}
+                Text("Залишайся в мережі, навіть якщо Android повідомляє про відсутність інтернету.")
+            }
+            Text("Увімкни синхронізацію і повернись на базу.")
             Text("OLED: серія, еволюція, енергія, міцність, настрій, рухи та репліки. Працює локально, без сервера. Після виходу з гри дисплей продовжує локальну анімацію; прогрес зберігає телефон.",style=MaterialTheme.typography.bodySmall)
         }
     }
