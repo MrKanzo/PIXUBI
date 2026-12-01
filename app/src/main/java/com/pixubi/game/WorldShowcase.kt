@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:WorldFx,event:Int,
-    modifier:Modifier=Modifier,roam:Boolean=false,onTap:(()->Unit)?=null,speech:RobotSpeech?=null,esp32:Esp32Bridge?=null){
+    modifier:Modifier=Modifier,roam:Boolean=false,onTap:(()->Unit)?=null,speech:RobotSpeech?=null,esp32:Esp32Bridge?=null,climate:ClimateScene?=null,climateSpeech:Boolean=true){
     val series=p.series
     val accent=p.skin.accent
     val foreground=LocalPixubiForeground.current
@@ -27,11 +27,18 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
     var patrolView by remember(series){mutableStateOf(RobotView.FRONT)}
     val vibration=esp32?.vibrationPhase?:0
     val shaken=vibration!=0
-    val shownFace=when(vibration){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->face}
-    val shownSpeech=when(vibration){1->RobotSpeech(series.name,"Уф! Не труси мене!");2->RobotSpeech(series.name,"Ох... наче попустило.");else->speech}
+    val weatherReaction=climate?.let{ClimateRules.reaction(it,series)}
+    var reacting by remember{mutableStateOf(false)}
+    LaunchedEffect(weatherReaction,foreground,p.mode,action){
+        reacting=false
+        if(!foreground||weatherReaction==null||p.mode!=WorldMode.AWAKE||action!=RobotAction.IDLE)return@LaunchedEffect
+        while(true){delay(9000);reacting=true;delay(2600);reacting=false;delay(25000)}
+    }
+    val shownFace=when(vibration){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->if(reacting&&climate?.weather==ClimateWeather.STORM)RobotFace.SURPRISE else if(reacting&&(climate?.cold==true||climate?.hot==true))RobotFace.SAD else face}
+    val shownSpeech=when(vibration){1->RobotSpeech(series.name,"Уф! Не труси мене!");2->RobotSpeech(series.name,"Ох... наче попустило.");else->if(reacting&&climateSpeech&&weatherReaction!=null)RobotSpeech(series.name,weatherReaction) else speech}
     val shakePhase by rememberGamePhase(240,RenderBudget.ACTOR_FPS,vibration==1)
     val walkingMission=KageGait.isLocomotion(action)
-    val canRoam=!shaken&&foreground&&roam&&p.mode==WorldMode.AWAKE&&
+    val canRoam=!shaken&&!reacting&&foreground&&roam&&p.mode==WorldMode.AWAKE&&
         (walkingMission||(action==RobotAction.IDLE&&p.energy>=15&&p.integrity>=20))
     LaunchedEffect(series,canRoam,action){
         if(!canRoam)return@LaunchedEffect
@@ -60,7 +67,7 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
     SideEffect{esp32?.updatePose(p,displayedAction,shownFace,view,roomX.value,shownSpeech?.text)}
     DisposableEffect(esp32){onDispose{esp32?.clearPose()}}
     Box(modifier.clip(RoundedCornerShape(androidx.compose.ui.unit.Dp(16f))).then(if(onTap!=null)Modifier.clickable(onClick=onTap)else Modifier)){
-        HabitatScene(series,ambient,Modifier.fillMaxSize()){
+        HabitatScene(series,ambient,Modifier.fillMaxSize(),climate=climate){
             // One common transform for the robot, ground shadow and local effects.
             // The floor stays fixed; the feet remain anchored to its perspective.
             Box(Modifier.fillMaxSize().graphicsLayer{
@@ -81,6 +88,9 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
             }
             RobotPreview(view,displayedAction,shownFace,RobotLoadout(accent,p.equipment,p.tier,series),phase,false,
                 Modifier.fillMaxSize().then(oledModifier).graphicsLayer{
+                    if(reacting&&climate?.cold==true){
+                        translationX=sin(phase*8f*PI.toFloat())*size.width*.006f
+                    }
                     if(vibration==1){
                         translationX=sin(shakePhase*2f*PI.toFloat())*size.width*.018f
                         rotationZ=cos(shakePhase*2f*PI.toFloat())*4f
@@ -98,7 +108,7 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
             }
             Canvas(Modifier.fillMaxSize()){
                 val w=size.width;val h=size.height
-                scale(w/100f,h/100f,Offset.Zero){worldForeground(series,ambient,HabitatCatalog.of(series).light)}
+                scale(w/100f,h/100f,Offset.Zero){worldForeground(series,ambient,HabitatCatalog.of(series).light);climate?.let{climateParticles(it,ambient)}}
                 // Darken corners softly, keeping the actor readable.
                 drawRect(Brush.radialGradient(listOf(Color.Transparent,Color.Transparent,Color.Black.copy(alpha=.32f)),Offset(w/2,h*.48f),max(w,h)*.67f))
                 if(p.mode==WorldMode.HIBERNATE)drawRect(Color(0xFF10192D).copy(alpha=.19f))
