@@ -217,7 +217,7 @@ void setup(){
   bool ok=WiFi.softAP("PIXUBI-Connect",password.c_str(),6,false,2);
   Serial.printf("PIXUBI AP: %s | password: %s | IP: %s\n",ok?"OK":"FAIL",password.c_str(),WiFi.softAPIP().toString().c_str());
   bt.enableSSP(false,false);
-  btReady=bt.begin("PIXUBI-BT");
+  btReady=static_cast<bool>(bt.begin("PIXUBI-BT")); // Arduino-ESP32 3.x and 4.x
   Serial.printf("PIXUBI Bluetooth: %s\n",btReady?"OK":"FAIL");
   server.on("/api/info",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI/1");});
   server.on("/api/sync",HTTP_POST,syncState);
