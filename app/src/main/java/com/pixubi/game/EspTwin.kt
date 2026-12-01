@@ -102,7 +102,7 @@ private class TwinPainter(private val c:NativeCanvas){
         if(a=="ATTACK"||a=="NINJA_DASH")line(x+30,y+24,x+64,y-18,18)
         if(a=="TELEPORT"||a=="BIO_CAMOUFLAGE")for(i in 0..7)line(x-61+(i%2)*12,y-35+i*14+wave,x-61+(i%2)*12+34+wave*5,y-35+i*14+wave,18)
         if(a=="BIO_GROW")for(e in listOf(-1,1))tri(x+e*39,y+26,x+e*(48+wave),y-16,x+e*58,y+25,18)
-        clothes(x,y,w,gear,outfit,0,animal)
+        clothes(x,y,w,gear,outfit,0,animal,sitting)
         if(vib==0&&!sitting&&frost&&ms%4500<1200){val t=(ms%4500/150).toInt();for(i in 0..2)circle(x+13+t*3+i*5,y+16-t-i*2,2+i,24,false)}
         if(vib==0&&a=="IDLE"&&hot&&ms%7000<1300)circle(x+w-8,y-15+(ms%7000/150).toInt()*3,3,5)
         c.restore()
@@ -132,7 +132,7 @@ private class TwinPainter(private val c:NativeCanvas){
         if(f==RobotFace.SURPRISE)circle(ex,y+15,5,18,false)else if(f==RobotFace.SAD)arc(ex,y+19,7,true,18)else rr(ex-5,y+15,10,3,1,18)
         clothes(hx,y,31,gear,outfit,d,animal)
     }
-    private fun clothes(x:Int,y:Int,w:Int,g:Int,o:List<Int>,d:Int,animal:Boolean){
+    private fun clothes(x:Int,y:Int,w:Int,g:Int,o:List<Int>,d:Int,animal:Boolean,sitting:Boolean=false){
         fun item(i:Int)=o.getOrElse(i){0}
         fun col(v:Int)=25+((v-1).coerceAtLeast(0)%6)
         val hat=item(0);val mask=item(1);val top=item(2);val pants=item(3);val shoes=item(4);val extra=item(5)
@@ -141,8 +141,8 @@ private class TwinPainter(private val c:NativeCanvas){
         }
         if(mask>0){val k=col(mask);if(mask==3||mask==4){rr(x-29,y+18,58,8,3,k)}else if(d==0){for(e in listOf(-1,1)){val a=x+e*21;line(a-13,y-16,a+13,y-16,k);line(a-13,y+10,a+13,y+10,k);line(a-13,y-16,a-13,y+10,k);line(a+13,y-16,a+13,y+10,k)};line(x-8,y-4,x+8,y-4,k)}else{line(x+d*14-11,y-16,x+d*14+11,y-16,k);line(x+d*14-11,y+10,x+d*14+11,y+10,k)}}
         if(top>0||g and 2!=0){val k=if(top>0)col(top) else 17;rr(x-19,y+32,8,27,3,k);rr(x+11,y+32,8,27,3,k);line(x-19,y+55,x+19,y+55,k)}
-        if(!animal){if(pants>0)for(e in listOf(-1,1))rr(x+e*15-7,y+57,14,18,3,col(pants))
-            if(shoes>0||g and 32!=0)for(e in listOf(-1,1))rr(x+e*17-11,y+78,22,8,3,if(shoes>0)col(shoes) else 17)}
+        if(!animal){if(pants>0)for(e in listOf(-1,1))rr(x+e*15-7,y+if(sitting)53 else 57,14,if(sitting)10 else 18,3,col(pants))
+            if(shoes>0||g and 32!=0)for(e in listOf(-1,1))rr(x+e*17-11,y+if(sitting)63 else 78,22,8,3,if(shoes>0)col(shoes) else 17)}
         if(animal)for(i in 0..3){val a=x-49+i*27;if(pants>0)rr(a+3,y+55,12,17,3,col(pants));if(shoes>0||g and 32!=0)rr(a,y+75,18,7,2,if(shoes>0)col(shoes) else 17)}
         if(g and 4!=0)rr(x-59,y+30,12,27,3,17)
         if(g and 8!=0)rr(x+47,y+30,12,27,3,17)
@@ -218,13 +218,14 @@ private class TwinPainter(private val c:NativeCanvas){
     LaunchedEffect(foreground,free,auto,cold){
         if(foreground&&free&&auto&&!cold)while(true){
             delay(14000)
-            if(chosen==null&&expression==null){
+            if(chosen==null&&expression==null&&campStart==null){
                 val options=listOf(RobotAction.WALK to "Патрулюю територію.",RobotAction.RUN to "Турборежим!",RobotAction.WAVE to "Є хто живий?",RobotAction.JUMP to "Гравітація? Не сьогодні!",RobotAction.SCAN to "Сканую твою кімнату... жартую.",RobotAction.DRONE_SWARM to "Викликаю мікропідкріплення.",RobotAction.HOVER to "Ноги? А навіщо?",RobotAction.HACK to "Завантажую гарний настрій.",RobotAction.ENERGY_SHIELD to "Режим: не чіпати.",RobotAction.TELEPORT to "Пікселі розбіглися!")
                 val pick=options.random()
                 chosen=pick.first;expression=RobotFace.HAPPY;speech=pick.second;event++
             }
         }
     }
+    LaunchedEffect(campStart){if(campStart!=null){delay(20500);campStart=null}}
     val ct=(clock-(campStart?:coldStart)).coerceAtLeast(0)%42000
     val forced=campStart!=null&&clock-(campStart?:clock)<20500
     val time=if(forced)ct+18000 else ct
@@ -244,7 +245,7 @@ private class TwinPainter(private val c:NativeCanvas){
     val view=when(camp){"CAMP_WALK"->RobotView.RIGHT;"CAMP_RETURN"->RobotView.LEFT;else->if(!roam)RobotView.FRONT else if(t<50)RobotView.RIGHT else RobotView.LEFT}
     val shownFace=when(vib){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->when{camp=="CAMP_WARM"->RobotFace.HAPPY;camp=="CAMP_LIGHT"->RobotFace.NEUTRAL;shiver->RobotFace.SAD;else->emotion}}
     val campSpeech=when(camp){"CAMP_WALK"->"Піду пошукаю тепло.";"CAMP_LIGHT"->"Зараз розпалю вогник.";"CAMP_WARM"->"Ох, нарешті тепло!";"CAMP_RETURN"->"Повертаюся до патруля.";else->null}
-    SideEffect{bridge?.updatePose(p,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,campSpeech?:speech?:ClimateRules.reaction(currentClimate,p.series),nativeAction=if(vib==0&&camp.isNotEmpty())camp else if(active==RobotAction.IDLE)"TWIN_IDLE" else null)}
+    SideEffect{bridge?.updatePose(p,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,campSpeech?:speech?:ClimateRules.reaction(currentClimate,p.series),nativeAction=if(vib==0&&camp.isNotEmpty())camp else if(active==RobotAction.IDLE&&vib==0)if(shiver)"TWIN_SHIVER" else "TWIN_IDLE" else null)}
     DisposableEffect(bridge){onDispose{bridge?.clearPose()}}
     Text("ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
     Text(p.name+" · "+p.tier.title+" · рівень "+p.level)
