@@ -28,7 +28,7 @@ Adafruit_ST7789 tft(&SPI,-1,TFT_DC,TFT_RST);
 GFXcanvas8 screen(240,240);
 uint16_t scanline[240];
 enum Ink { BG, PANEL, GRID, WHITE, MUTED, CYAN, GREEN, YELLOW, RED, PURPLE, STEEL, DARK };
-const uint16_t palette[]={0x0843,0x1128,0x19AB,0xFFFF,0x8D15,0x47FF,0x4F8D,0xFE65,0xFA68,0xAD7F,0x63B0,0x0000};
+uint16_t palette[32]={0x0843,0x1128,0x19AB,0xFFFF,0x8D15,0x47FF,0x4F8D,0xFE65,0xFA68,0xAD7F,0x63B0,0x0000};
 #endif
 WebServer server(80);
 BluetoothSerial bt;
@@ -77,6 +77,12 @@ String vibrationStatus(){
 // Keep the existing phone bitmap protocol available in this firmware.
 uint8_t liveFrame[768],pendingFrame[768];
 bool frameReady=false;
+constexpr int COLOR_W=80,COLOR_H=72,COLOR_SIZE=3072,COLOR_PART=192;
+uint8_t colorFrame[COLOR_SIZE],colorPending[COLOR_SIZE];
+uint16_t colorParts=0;
+bool colorReady=false;
+const char* displayCaps(){return PIXUBI_USE_OLED?"OLED/1":"COLOR/1";}
+
 uint8_t frameParts=0;
 int hexDigit(char c){if(c>='0'&&c<='9')return c-'0';if(c>='A'&&c<='F')return c-'A'+10;if(c>='a'&&c<='f')return c-'a'+10;return -1;}
 bool decodeFrame(const String& hex,uint8_t* out,size_t n){
@@ -84,10 +90,16 @@ bool decodeFrame(const String& hex,uint8_t* out,size_t n){
   for(size_t i=0;i<n;i++){int a=hexDigit(hex[2*i]),b=hexDigit(hex[2*i+1]);if(a<0||b<0)return false;out[i]=(a<<4)|b;}
   return true;
 }
+void httpColor(){
+  if(PIXUBI_USE_OLED){server.send(400,"text/plain","BAD");return;}
+  if(server.hasArg("clear")){colorReady=false;colorParts=0;frameReady=false;server.send(200,"text/plain","OK");return;}
+  if(!decodeFrame(server.arg("frame"),colorPending,COLOR_SIZE)){server.send(400,"text/plain","BAD");return;}
+  memcpy(colorFrame,colorPending,COLOR_SIZE);colorReady=true;colorParts=0;frameReady=false;server.send(200,"text/plain","OK");
+}
 void httpFrame(){
-  if(server.hasArg("clear")){frameReady=false;frameParts=0;server.send(200,"text/plain","OK");return;}
+  if(server.hasArg("clear")){colorReady=false;colorParts=0;frameReady=false;frameParts=0;server.send(200,"text/plain","OK");return;}
   if(!decodeFrame(server.arg("frame"),pendingFrame,768)){server.send(400,"text/plain","BAD");return;}
-  memcpy(liveFrame,pendingFrame,768);frameReady=true;frameParts=0;server.send(200,"text/plain","OK");
+  memcpy(liveFrame,pendingFrame,768);colorReady=false;frameReady=true;frameParts=0;server.send(200,"text/plain","OK");
 }
 
 String field(const char* key,size_t limit){String s=server.arg(key);return s.substring(0,limit);}
@@ -107,8 +119,23 @@ void handleBtFrame(const String& frame){
   if(!btAuthenticated){bt.println("DENIED");return;}
   if(frame=="PING"){bt.println("OK");return;}
   if(frame=="CAPS"){bt.println("FRAMES/1");return;}
+  if(frame=="DISPLAY"){bt.println(displayCaps());return;}
+  if(frame=="CLEARCOLOR"){colorReady=false;colorParts=0;frameReady=false;bt.println("OK");return;}
+  if(frame.startsWith("CF|")){
+    if(PIXUBI_USE_OLED){bt.println("BAD");return;}
+    int end=frame.indexOf('|',3);
+    if(end<4||end>5){bt.println("BAD");return;}
+    for(int i=3;i<end;i++)if(frame[i]<'0'||frame[i]>'9'){bt.println("BAD");return;}
+    int part=frame.substring(3,end).toInt();
+    if(part<0||part>=16){bt.println("BAD");return;}
+    if(part==0)colorParts=0;
+    if(!decodeFrame(frame.substring(end+1),colorPending+part*COLOR_PART,COLOR_PART)){colorParts=0;bt.println("BAD");return;}
+    colorParts|=uint16_t(1u<<part);
+    if(colorParts==0xffff){memcpy(colorFrame,colorPending,COLOR_SIZE);colorReady=true;frameReady=false;colorParts=0;}
+    bt.println("OK");return;
+  }
   if(frame=="VIBRATION"){bt.println(vibrationStatus());return;}
-  if(frame=="CLEARFRAME"){frameReady=false;frameParts=0;bt.println("OK");return;}
+  if(frame=="CLEARFRAME"){colorReady=false;colorParts=0;frameReady=false;frameParts=0;bt.println("OK");return;}
   if(frame.startsWith("FRAME|")){
     int split=frame.indexOf('|',6);
     if(split!=7||frame[6]<'0'||frame[6]>'3'){bt.println("BAD");return;}
@@ -116,7 +143,7 @@ void handleBtFrame(const String& frame){
     if(part==0)frameParts=0;
     if(!decodeFrame(frame.substring(8),pendingFrame+part*192,192)){frameParts=0;bt.println("BAD");return;}
     frameParts|=1<<part;
-    if(frameParts==15){memcpy(liveFrame,pendingFrame,768);frameReady=true;frameParts=0;}
+    if(frameParts==15){memcpy(liveFrame,pendingFrame,768);colorReady=false;frameReady=true;frameParts=0;}
     bt.println("OK");return;
   }
   if(!frame.startsWith("SYNC|")){bt.println("BAD");return;}
@@ -351,7 +378,18 @@ void render(){
     drawBar(40,"HP",hp,GREEN);drawBar(79,"BAT",energy,YELLOW);drawBar(118,"MOOD",mood,CYAN);
     ttext(8,164,"LV "+String(level),1,WHITE);
     if(!online&&action!="SLEEP")action="IDLE";
-    if(online&&frameReady){
+    if(online&&colorReady){
+      for(int i=1;i<16;i++)palette[16+i]=(uint16_t(colorFrame[2*i])<<8)|colorFrame[2*i+1];
+      for(int dy=0;dy<160;dy++){
+        int sy=dy*COLOR_H/160;
+        for(int dx=0;dx<178;dx++){
+          int sx=dx*COLOR_W/178;
+          uint8_t b=colorFrame[32+sy*(COLOR_W/2)+sx/2];
+          uint8_t index=(sx&1)?b&15:b>>4;
+          if(index)screen.drawPixel(58+dx,39+dy,16+index);
+        }
+      }
+    }else if(online&&frameReady){
       // Existing 128x48 1-bit phone frames, scaled into the TFT scene.
       // Nearest-neighbor sampling preserves the phone silhouette and animation.
       for(int dy=0;dy<67;dy++){
@@ -400,6 +438,8 @@ void setup(){
   server.on("/api/vibration",HTTP_GET,[]{server.send(200,"text/plain",vibrationStatus());});
   server.on("/api/caps",HTTP_GET,[]{server.send(200,"text/plain","FRAMES/1");});
   server.on("/api/frame",HTTP_POST,httpFrame);
+  server.on("/api/display",HTTP_GET,[]{server.send(200,"text/plain",displayCaps());});
+  server.on("/api/color",HTTP_POST,httpColor);
   server.on("/",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI Bridge 2. Wi-Fi or Bluetooth.");});
   server.begin();bootAt=millis();render();
 }
