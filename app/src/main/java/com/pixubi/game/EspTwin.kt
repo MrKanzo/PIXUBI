@@ -93,6 +93,8 @@ private class TwinPainter(private val c:NativeCanvas){
         if(a in listOf("CHARGE","ENERGY_SHIELD","BIO_REGENERATE","REASSEMBLE"))circle(x,110,65+wave,18,false)
         if(a in listOf("DRONE_SWARM","HOLO_CLONE","MYCO_BLOOM"))for(e in listOf(-1,1)){circle(x+e*63,y-14+wave*5,6,18);circle(x+e*63,y-14+wave*5,3,19)}
         if(a=="ATTACK"||a=="NINJA_DASH")line(x+30,y+24,x+64,y-18,18)
+        if(a=="TELEPORT"||a=="BIO_CAMOUFLAGE")for(i in 0..7)line(x-61+(i%2)*12,y-35+i*14+wave,x-61+(i%2)*12+34+wave*5,y-35+i*14+wave,18)
+        if(a=="BIO_GROW")for(e in listOf(-1,1))tri(x+e*39,y+26,x+e*(48+wave),y-16,x+e*58,y+25,18)
         c.restore()
     }
     private fun eyes(x:Int,y:Int,blink:Boolean,f:RobotFace){
@@ -144,7 +146,7 @@ private class TwinPainter(private val c:NativeCanvas){
         val canvas=drawContext.canvas.nativeCanvas
         canvas.save();canvas.scale(size.width/240f,size.height/240f)
         val draw=TwinPainter(canvas)
-        if(vib!=0)draw.vibration(vib,clock)else{draw.room(p.series);draw.robot(p.series,p.tier.ordinal,active,emotion,view,78+84*pos/100,clock);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge.transport=="bluetooth")"BT" else "WF" else "SIM")}
+        if(vib!=0)draw.vibration(vib,clock)else{draw.room(p.series);draw.robot(p.series,p.tier.ordinal,active,emotion,view,78+84*pos/100,clock);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM")}
         canvas.restore()
     }
     Text(speech?: "Спільний прогрес із основним роботиком. Візуальні дії не витрачають ресурсів.",style=MaterialTheme.typography.bodySmall)
