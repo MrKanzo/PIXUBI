@@ -89,6 +89,8 @@ internal class Esp32Bridge(context:Context){
                 .sortedWith(compareBy<Pair<String,String>>{!it.first.startsWith("PIXUBI",ignoreCase=true)}.thenBy{it.first})
         }.getOrDefault(emptyList())
     }
+    private var climate:ClimateScene?=null
+    fun updateClimate(value:ClimateScene){climate=value}
     private var pet:WorldPet?=WorldStorage.load(app)
     private data class Pose(val action:String,val face:String,val view:String,val x:Int,val speech:String)
     private var pose:Pose?=null
@@ -128,7 +130,7 @@ internal class Esp32Bridge(context:Context){
             "action" to (a?.action?:if(p.mode!=WorldMode.AWAKE)"SLEEP" else p.mission?.task?.action?.name?:"IDLE"),
             "face" to (a?.face?:if(p.mode!=WorldMode.AWAKE)"SLEEP" else if(p.mood<25)"SAD" else "NEUTRAL"),
             "view" to (a?.view?:"FRONT"),"x" to (a?.x?:50).toString(),
-            "speech" to oledText(a?.speech.orEmpty()))
+            "speech" to oledText(a?.speech.orEmpty()),"weather" to (climate?.weather?.name?:"UNKNOWN"),"temp" to (climate?.reading?.temperature?.toInt()?:999).toString(),"night" to (if(climate?.night==true)1 else 0).toString(),"season" to (climate?.season?.name?:"UNKNOWN"),"accent" to TwinWardrobe.accent(p).toString(),"gear" to TwinWardrobe.gear(p).toString(),"outfit" to TwinWardrobe.worn(app,p).joinToString(","))
     }
     suspend fun runSync(){
         val mode=transport
@@ -160,10 +162,11 @@ internal class Esp32Bridge(context:Context){
     private class BluetoothSession{
         var socket:BluetoothSocket?=null
         var frames=false
+        var twin=false
         var color=false
         var vibrationSupported:Boolean?=null
         var lastSent:ByteArray?=null
-        fun close(){runCatching{socket?.close()};socket=null;frames=false;color=false;vibrationSupported=null;lastSent=null}
+        fun close(){runCatching{socket?.close()};socket=null;frames=false;twin=false;color=false;vibrationSupported=null;lastSent=null}
         fun command(line:String):String{
             val s=socket?:throw IOException("No socket")
             s.outputStream.write((line+"\n").toByteArray(Charsets.UTF_8))
@@ -196,7 +199,7 @@ internal class Esp32Bridge(context:Context){
             session.socket=s
             s.connect()
             if(session.command("HELLO|"+key)!="PIXUBI/2"){session.close();return Exchange("Невірний пароль або прошивка Bridge 2")}
-            session.frames=session.command("CAPS")=="FRAMES/1"
+            val caps=session.command("CAPS");session.frames=caps=="FRAMES/1";session.twin=caps=="STATE/2"
             session.color=session.frames&&session.command("DISPLAY")=="COLOR/1"
         }
         val vibration=if(session.vibrationSupported!=false){
@@ -205,7 +208,7 @@ internal class Esp32Bridge(context:Context){
             value?:0
         }else 0
         if(data==null)return if(session.command("PING")=="OK")Exchange("Підключено Bluetooth · створи роботика",session.frames,vibration,session.color) else throw IOException("Ping failed")
-        val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")
+        val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")+(if(session.twin)listOf("weather","temp","night","season","accent","gear","outfit") else emptyList())
         val frame="SYNC|"+order.joinToString("|"){data[it].orEmpty().replace('|',' ').replace('\n',' ').replace('\r',' ')}
         if(session.command(frame)!="OK")throw IOException("Sync failed")
         if(vibration==0&&session.color&&image!=null&&image.size==ColorFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
@@ -347,7 +350,10 @@ internal class Esp32Bridge(context:Context){
                 delay(15000)
             }
         }
-        pet?.let{p->EspTwinPanel(p,bridge,onCare={i->
+        pet?.let{p->EspTwinPanel(p,bridge,onPurchase={price->
+            val current=WorldStorage.load(context)
+            if(current!=null&&current.coins>=price){val next=current.copy(coins=current.coins-price);WorldStorage.save(context,next);pet=next;true}else false
+        },onCare={i->
             val current=WorldStorage.load(context)
             if(current!=null&&current.mode==WorldMode.AWAKE&&current.mission==null){
                 val next=WorldRules.care(current,i);WorldStorage.save(context,next);pet=next
