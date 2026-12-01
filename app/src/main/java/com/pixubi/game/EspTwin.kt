@@ -30,7 +30,7 @@ private class TwinPainter(private val c:NativeCanvas){
     fun arc(x:Int,y:Int,r:Int,top:Boolean,i:Int){ink(i);p.style=Paint.Style.STROKE;p.strokeWidth=2f;c.drawArc(RectF((x-r).toFloat(),(y-r).toFloat(),(x+r).toFloat(),(y+r).toFloat()),if(top)180f else 0f,180f,false,p)}
     fun tri(x:Int,y:Int,u:Int,v:Int,a:Int,b:Int,i:Int){ink(i);val q=Path().apply{moveTo(x.toFloat(),y.toFloat());lineTo(u.toFloat(),v.toFloat());lineTo(a.toFloat(),b.toFloat());close()};c.drawPath(q,p)}
     fun text(x:Int,y:Int,t:String,i:Int=3){ink(i);p.textSize=8f;c.drawText(t,x.toFloat(),(y+7).toFloat(),p)}
-    fun room(s:RobotSeries){
+    fun room(s:RobotSeries,night:Boolean=false){
         val bg=when(s){
             RobotSeries.KAGE->intArrayOf(0x10A8,0x31A9,0x2128,0x7049)
             RobotSeries.COMPANION,RobotSeries.MYCELIA->intArrayOf(0x11A7,0x3BAA,0x2289,0x54EC)
@@ -40,6 +40,7 @@ private class TwinPainter(private val c:NativeCanvas){
             RobotSeries.SYMBIONT->intArrayOf(0x1083,0x3989,0x2146,0x5368)
             else->intArrayOf(0x10A6,0x32AC,0x2129,0x4B2E)
         }
+        if(night)for(i in 0..2)bg[i]=(bg[i] shr 1) and 0x7BEF
         bg.copyInto(colors,12)
         rect(0,0,240,240,0);rect(0,20,240,112,12);rect(0,132,240,67,13)
         when(s){
@@ -196,7 +197,7 @@ private class TwinPainter(private val c:NativeCanvas){
         if(foreground&&free&&auto)while(true){
             delay(14000)
             if(chosen==null&&expression==null){
-                val options=listOf(RobotAction.WAVE to "Є хто живий?",RobotAction.JUMP to "Гравітація? Не сьогодні!",RobotAction.SCAN to "Сканую твою кімнату... жартую.",RobotAction.DRONE_SWARM to "Викликаю мікропідкріплення.",RobotAction.HOVER to "Ноги? А навіщо?",RobotAction.HACK to "Завантажую гарний настрій.",RobotAction.ENERGY_SHIELD to "Режим: не чіпати.",RobotAction.TELEPORT to "Пікселі розбіглися!")
+                val options=listOf(RobotAction.WALK to "Патрулюю територію.",RobotAction.RUN to "Турборежим!",RobotAction.WAVE to "Є хто живий?",RobotAction.JUMP to "Гравітація? Не сьогодні!",RobotAction.SCAN to "Сканую твою кімнату... жартую.",RobotAction.DRONE_SWARM to "Викликаю мікропідкріплення.",RobotAction.HOVER to "Ноги? А навіщо?",RobotAction.HACK to "Завантажую гарний настрій.",RobotAction.ENERGY_SHIELD to "Режим: не чіпати.",RobotAction.TELEPORT to "Пікселі розбіглися!")
                 val pick=options.random()
                 chosen=pick.first;expression=RobotFace.HAPPY;speech=pick.second;event++
             }
@@ -207,7 +208,7 @@ private class TwinPainter(private val c:NativeCanvas){
     val pos=if(roam)(if(t<50)t else 100-t)*2 else 50
     val view=if(!roam)RobotView.FRONT else if(t<50)RobotView.RIGHT else RobotView.LEFT
     val shownFace=when(vib){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->emotion}
-    SideEffect{bridge?.updatePose(p,if(vib==0)active else RobotAction.IDLE,shownFace,view,pos/100f,null)}
+    SideEffect{bridge?.updatePose(p,if(vib==0)active else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,speech?:ClimateRules.reaction(currentClimate,p.series))}
     DisposableEffect(bridge){onDispose{bridge?.clearPose()}}
     Text("ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
     Text(p.name+" · "+p.tier.title+" · рівень "+p.level)
@@ -216,7 +217,7 @@ private class TwinPainter(private val c:NativeCanvas){
         val canvas=drawContext.canvas.nativeCanvas
         canvas.save();canvas.scale(size.width/240f,size.height/240f)
         val draw=TwinPainter(canvas)
-        run{draw.room(p.series);draw.weather(currentClimate,clock);draw.robot(p.series,p.tier.ordinal,if(vib==0)active else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,currentClimate.cold);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM")}
+        run{draw.room(p.series,currentClimate.night);draw.weather(currentClimate,clock);draw.robot(p.series,p.tier.ordinal,if(vib==0)active else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,currentClimate.cold);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM")}
         canvas.restore()
     }
     ClimateStatus(currentClimate)
