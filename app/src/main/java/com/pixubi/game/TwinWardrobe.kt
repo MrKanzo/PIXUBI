@@ -1,0 +1,50 @@
+package com.pixubi.game
+import android.content.Context
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+internal enum class TwinSlot(val title:String,val names:List<String>){
+    HAT("Головні убори",listOf("Кепка","Шапка","Капюшон","Корона","Шолом","Панама")),
+    FACE("Маски й окуляри",listOf("Окуляри","Візор","Маска ніндзі","Респіратор","Монокль","Неонові окуляри")),
+    TOP("Одяг",listOf("Худі","Куртка","Жилет","Плащ","Дощовик","Бронекуртка")),
+    PANTS("Штани",listOf("Карго","Джинси","Тактичні","Зимові","Спортивні","Кіберпанк")),
+    SHOES("Взуття",listOf("Кеди","Берці","Кросівки","Зимові чоботи","Магнітні","Неонові")),
+    EXTRA("Аксесуари",listOf("Шарф","Рюкзак","Навушники","Міні-дрон","Крила","Парасоля"))
+}
+internal object TwinWardrobe{
+    private fun prefs(c:Context)=c.getSharedPreferences("pixubi_twin_wardrobe",Context.MODE_PRIVATE)
+    private fun key(p:WorldPet)=p.series.name+":"+p.name
+    fun worn(c:Context,p:WorldPet):List<Int> = TwinSlot.entries.map{prefs(c).getInt(key(p)+":"+it.name,0).coerceIn(0,6)}
+    fun owned(c:Context,p:WorldPet,slot:TwinSlot,i:Int)=prefs(c).getBoolean(key(p)+":"+slot.name+":"+i,false)
+    fun wear(c:Context,p:WorldPet,slot:TwinSlot,i:Int){prefs(c).edit().putInt(key(p)+":"+slot.name,i).apply()}
+    fun unlock(c:Context,p:WorldPet,slot:TwinSlot,i:Int){prefs(c).edit().putBoolean(key(p)+":"+slot.name+":"+i,true).putInt(key(p)+":"+slot.name,i).apply()}
+    fun price(i:Int)=35+i*15
+    fun gear(p:WorldPet):Int=RobotSlot.entries.fold(0){mask,slot->if(p.equipment.equipped(slot)!=null)mask or (1 shl slot.ordinal) else mask}
+    fun accent(p:WorldPet):Int=when(p.skin){
+        RobotSkin.BLUE->0x247A;RobotSkin.GREEN->0x2D50;RobotSkin.RED->0xCA4B;RobotSkin.GOLD->0xE526;RobotSkin.PURPLE->0x9BBB;RobotSkin.GRAPHITE->0x7413;RobotSkin.PINK->0xDB35;RobotSkin.CYAN->0x26FE
+    }
+}
+@Composable internal fun TwinShop(p:WorldPet,onPurchase:((Int)->Boolean)?,onChanged:()->Unit){
+    val context=LocalContext.current
+    var category by remember{mutableStateOf(TwinSlot.HAT)}
+    var revision by remember{mutableIntStateOf(0)}
+    val worn=remember(p.series,p.name,revision){TwinWardrobe.worn(context,p)}
+    Text("Магазин ESP · 36 речей",style=MaterialTheme.typography.titleMedium)
+    Text("Монети бази: "+p.coins+" · лише зовнішність, без бойових бонусів.")
+    TwinSlot.entries.chunked(2).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{s->FilterChip(category==s,{category=s},label={Text(s.title)},modifier=Modifier.weight(1f))}}}
+    OutlinedButton(onClick={TwinWardrobe.wear(context,p,category,0);revision++;onChanged()}){Text("Зняти")}
+    category.names.forEachIndexed{index,name->
+        val i=index+1
+        val owned=remember(p.series,p.name,category,i,revision){TwinWardrobe.owned(context,p,category,i)}
+        val price=TwinWardrobe.price(i)
+        OutlinedButton(modifier=Modifier.fillMaxWidth(),enabled=worn[category.ordinal]!=i&&(owned||(onPurchase!=null&&p.coins>=price)),onClick={
+            if(owned)TwinWardrobe.wear(context,p,category,i)
+            else if(onPurchase?.invoke(price)==true)TwinWardrobe.unlock(context,p,category,i)
+            revision++;onChanged()
+        }){Text(name+" · "+if(worn[category.ordinal]==i)"одягнено" else if(owned)"одягнути" else "$price монет")}
+    }
+}
