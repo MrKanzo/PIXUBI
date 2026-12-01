@@ -222,7 +222,7 @@ internal class Esp32Bridge(context:Context){
             if(session.command(if(session.color)"CLEARCOLOR" else "CLEARFRAME")!="OK")throw IOException("Clear failed")
             session.lastSent=null
         }
-        return Exchange("Підключено Bluetooth · "+(if(session.color)"кольоровий IPS" else if(session.frames)"живі моделі OLED" else "базові моделі"),session.frames,vibration,session.color)
+        return Exchange("Підключено Bluetooth · "+(if(session.color)"кольоровий IPS" else if(session.frames)"живі моделі OLED" else "локальні моделі ESP"),session.frames,vibration,session.color)
     }
     private class WifiSession{
         var frames:Boolean?=null
@@ -271,7 +271,7 @@ internal class Esp32Bridge(context:Context){
             if(request(if(session.color)"/api/color" else "/api/frame","clear=1")!="OK")throw IOException("Clear failed")
             session.lastSent=null
         }
-        return Exchange("Підключено Wi-Fi · "+(if(session.color)"кольоровий IPS" else if(supported)"живі моделі OLED" else "базові моделі"),supported,vibration,session.color)
+        return Exchange("Підключено Wi-Fi · "+(if(session.color)"кольоровий IPS" else if(supported)"живі моделі OLED" else "локальні моделі ESP"),supported,vibration,session.color)
     }
     private fun oledText(s:String):String{
         val map=mapOf('а' to "a",'б' to "b",'в' to "v",'г' to "h",'ґ' to "g",'д' to "d",'е' to "e",'є' to "ye",'ж' to "zh",'з' to "z",'и' to "y",'і' to "i",'ї' to "yi",'й' to "y",'к' to "k",'л' to "l",'м' to "m",'н' to "n",'о' to "o",'п' to "p",'р' to "r",'с' to "s",'т' to "t",'у' to "u",'ф' to "f",'х' to "kh",'ц' to "ts",'ч' to "ch",'ш' to "sh",'щ' to "shch",'ь' to "",'ю' to "yu",'я' to "ya")
@@ -287,6 +287,7 @@ internal class Esp32Bridge(context:Context){
     var found by remember{mutableStateOf(emptyList<Pair<String,String>>())}
     var note by remember{mutableStateOf("")}
     var showAll by remember{mutableStateOf(false)}
+    var twinOpen by remember{mutableStateOf(false)}
     fun scan(){
         found=emptyList()
         bridge.searchState(true)
@@ -334,6 +335,13 @@ internal class Esp32Bridge(context:Context){
         val pix=devices.filter{it.first.startsWith("PIXUBI",true)}
         if(bridge.transport=="bluetooth"&&bridge.deviceAddress.isBlank()&&pix.size==1)bridge.chooseDevice(pix[0].second)
     }
+    if(twinOpen){
+        OutlinedButton(onClick={twinOpen=false},modifier=Modifier.fillMaxWidth()){Text("← Підключення ESP32")}
+        val pet=remember{WorldStorage.load(context)}
+        if(pet!=null)EspTwinPanel(pet,bridge) else Text("Спочатку створи роботика на базі.")
+        return
+    }
+    OutlinedButton(onClick={bridge.stopSearch();bridge.searchState(false);twinOpen=true},modifier=Modifier.fillMaxWidth()){Text("Відкрити цифрового двійника")}
     Card(Modifier.fillMaxWidth()){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){
