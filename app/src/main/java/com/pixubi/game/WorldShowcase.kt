@@ -25,8 +25,13 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
     val roomX=remember(series){Animatable(.5f)}
     var patrolAction by remember(series){mutableStateOf(RobotAction.IDLE)}
     var patrolView by remember(series){mutableStateOf(RobotView.FRONT)}
+    val vibration=esp32?.vibrationPhase?:0
+    val shaken=vibration!=0
+    val shownFace=when(vibration){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->face}
+    val shownSpeech=when(vibration){1->RobotSpeech(series.name,"Уф! Не труси мене!");2->RobotSpeech(series.name,"Ох... наче попустило.");else->speech}
+    val shakePhase by rememberGamePhase(240,RenderBudget.ACTOR_FPS,vibration==1)
     val walkingMission=KageGait.isLocomotion(action)
-    val canRoam=foreground&&roam&&p.mode==WorldMode.AWAKE&&
+    val canRoam=!shaken&&foreground&&roam&&p.mode==WorldMode.AWAKE&&
         (walkingMission||(action==RobotAction.IDLE&&p.energy>=15&&p.integrity>=20))
     LaunchedEffect(series,canRoam,action){
         if(!canRoam)return@LaunchedEffect
@@ -45,14 +50,14 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
             patrolView=RobotView.FRONT
         }
     }
-    val displayedAction=if(canRoam)patrolAction else if(roam&&walkingMission)RobotAction.IDLE else action
+    val displayedAction=if(shaken)RobotAction.IDLE else if(canRoam)patrolAction else if(roam&&walkingMission)RobotAction.IDLE else action
     val period=WorldMotion.period(series,displayedAction)
     val phase by rememberGamePhase(period,if(displayedAction==RobotAction.SLEEP)RenderBudget.SCENERY_FPS else RenderBudget.ACTOR_FPS,p.mode!=WorldMode.HIBERNATE)
     val flash=remember{Animatable(1f)}
     LaunchedEffect(event,fx){if(fx!=WorldFx.NONE){flash.snapTo(0f);flash.animateTo(1f,tween(if(fx==WorldFx.EVOLVE)2300 else 1400,easing=LinearEasing))}else flash.snapTo(1f)}
-    val view=if(canRoam)patrolView else if(KageGait.isLocomotion(displayedAction)||displayedAction==RobotAction.ATTACK)RobotView.RIGHT else RobotView.FRONT
+    val view=if(shaken)RobotView.FRONT else if(canRoam)patrolView else if(KageGait.isLocomotion(displayedAction)||displayedAction==RobotAction.ATTACK)RobotView.RIGHT else RobotView.FRONT
     val oledModifier=oledRobotMirror(esp32,roomX.value)
-    SideEffect{esp32?.updatePose(p,displayedAction,face,view,roomX.value,speech?.text)}
+    SideEffect{esp32?.updatePose(p,displayedAction,shownFace,view,roomX.value,shownSpeech?.text)}
     DisposableEffect(esp32){onDispose{esp32?.clearPose()}}
     Box(modifier.clip(RoundedCornerShape(androidx.compose.ui.unit.Dp(16f))).then(if(onTap!=null)Modifier.clickable(onClick=onTap)else Modifier)){
         HabitatScene(series,ambient,Modifier.fillMaxSize()){
@@ -74,7 +79,13 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
                     Offset(w*.5f-spread,g-h*.036f),Size(spread*2,h*.072f))
                 drawOval(accent.copy(alpha=.10f),Offset(w*.5f-spread,g-h*.035f),Size(spread*2,h*.07f),style=Stroke(1f))
             }
-            RobotPreview(view,displayedAction,face,RobotLoadout(accent,p.equipment,p.tier,series),phase,false,Modifier.fillMaxSize().then(oledModifier))
+            RobotPreview(view,displayedAction,shownFace,RobotLoadout(accent,p.equipment,p.tier,series),phase,false,
+                Modifier.fillMaxSize().then(oledModifier).graphicsLayer{
+                    if(vibration==1){
+                        translationX=sin(shakePhase*2f*PI.toFloat())*size.width*.018f
+                        rotationZ=cos(shakePhase*2f*PI.toFloat())*4f
+                    }
+                })
             Canvas(Modifier.fillMaxSize()){
                 val h=size.height;val w=size.width;val unit=min(w,h)/100f
                 scale(w/100f,h/100f,Offset.Zero){
@@ -92,9 +103,9 @@ internal fun WorldShowcase(p:WorldPet,action:RobotAction,face:RobotFace,fx:World
                 drawRect(Brush.radialGradient(listOf(Color.Transparent,Color.Transparent,Color.Black.copy(alpha=.32f)),Offset(w/2,h*.48f),max(w,h)*.67f))
                 if(p.mode==WorldMode.HIBERNATE)drawRect(Color(0xFF10192D).copy(alpha=.19f))
             }
-            if(speech!=null)BoxWithConstraints(Modifier.fillMaxSize()){
+            if(shownSpeech!=null)BoxWithConstraints(Modifier.fillMaxSize()){
                 val animal=series==RobotSeries.SYMBIONT||series==RobotSeries.MYCELIA
-                ComicAt(speech,maxWidth*(if(roam)roomX.value else .5f),maxHeight*(if(animal).42f else .25f))
+                ComicAt(shownSpeech,maxWidth*(if(roam)roomX.value else .5f),maxHeight*(if(animal).42f else .25f))
             }
         }
     }
