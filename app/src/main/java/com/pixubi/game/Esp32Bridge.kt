@@ -71,13 +71,15 @@ internal class Esp32Bridge(context:Context){
     private var pose:Pose?=null
     var framesSupported by mutableStateOf(false)
         private set
+    var colorFramesSupported by mutableStateOf(false)
+        private set
     private var latestFrame:ByteArray?=null
     fun updateFrame(frame:ByteArray){latestFrame=frame}
     fun clearFrame(){latestFrame=null}
     // 0 normal, 1 shake, 2 recovery. Read from ESP32, never echoed back as a sensor command.
     var vibrationPhase by mutableIntStateOf(0)
         private set
-    private data class Exchange(val message:String,val frames:Boolean=false,val vibration:Int=0)
+    private data class Exchange(val message:String,val frames:Boolean=false,val vibration:Int=0,val color:Boolean=false)
     private fun vibrationFrom(response:String):Int?{
         val fields=response.split('|')
         if(fields.size!=4||fields[0]!="VIB/1"||fields[1].toLongOrNull()==null||fields[2].toLongOrNull()==null)return null
@@ -111,7 +113,7 @@ internal class Esp32Bridge(context:Context){
         val key=pairingKey
         val session=BluetoothSession()
         val wifiSession=WifiSession()
-        framesSupported=false
+        framesSupported=false; colorFramesSupported=false
         try{
             while(enabled){
                 val data=payload()
@@ -126,17 +128,18 @@ internal class Esp32Bridge(context:Context){
                         else "Немає зв'язку · перевір Wi-Fi та прошивку")
                     }
                 }
-                if(enabled){status=result.message;framesSupported=result.frames;vibrationPhase=result.vibration}
+                if(enabled){status=result.message;framesSupported=result.frames;colorFramesSupported=result.color;vibrationPhase=result.vibration}
                 delay(if(result.message.startsWith("Підключено"))if(result.frames)220L else 650L else 2500L)
             }
-        }finally{session.close();framesSupported=false;vibrationPhase=0}
+        }finally{session.close();framesSupported=false;colorFramesSupported=false;vibrationPhase=0}
     }
     private class BluetoothSession{
         var socket:BluetoothSocket?=null
         var frames=false
+        var color=false
         var vibrationSupported:Boolean?=null
         var lastSent:ByteArray?=null
-        fun close(){runCatching{socket?.close()};socket=null;frames=false;vibrationSupported=null;lastSent=null}
+        fun close(){runCatching{socket?.close()};socket=null;frames=false;color=false;vibrationSupported=null;lastSent=null}
         fun command(line:String):String{
             val s=socket?:throw IOException("No socket")
             s.outputStream.write((line+"\n").toByteArray(Charsets.UTF_8))
@@ -161,7 +164,7 @@ internal class Esp32Bridge(context:Context){
         val a=adapter?:return Exchange("Bluetooth недоступний")
         if(!a.isEnabled){session.close();return Exchange("Увімкни Bluetooth")}
         if(address.isBlank())return Exchange("Вибери сполучений PIXUBI-BT")
-        if(key.length<8)return Exchange("Введи пароль з OLED")
+        if(key.length<8)return Exchange("Введи пароль з дисплея")
         if(session.socket==null){
             val device=a.bondedDevices.firstOrNull{it.address==address}?:return Exchange("Спочатку сполучи PIXUBI-BT в Android")
             val s=device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"))
@@ -169,32 +172,39 @@ internal class Esp32Bridge(context:Context){
             s.connect()
             if(session.command("HELLO|"+key)!="PIXUBI/2"){session.close();return Exchange("Невірний пароль або прошивка Bridge 2")}
             session.frames=session.command("CAPS")=="FRAMES/1"
+            session.color=session.frames&&session.command("DISPLAY")=="COLOR/1"
         }
         val vibration=if(session.vibrationSupported!=false){
             val value=vibrationFrom(session.command("VIBRATION"))
             session.vibrationSupported=value!=null
             value?:0
         }else 0
-        if(data==null)return if(session.command("PING")=="OK")Exchange("Підключено Bluetooth · створи роботика",session.frames,vibration) else throw IOException("Ping failed")
+        if(data==null)return if(session.command("PING")=="OK")Exchange("Підключено Bluetooth · створи роботика",session.frames,vibration,session.color) else throw IOException("Ping failed")
         val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")
         val frame="SYNC|"+order.joinToString("|"){data[it].orEmpty().replace('|',' ').replace('\n',' ').replace('\r',' ')}
         if(session.command(frame)!="OK")throw IOException("Sync failed")
-        if(vibration==0&&session.frames&&image!=null&&image.size==OledFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
+        if(vibration==0&&session.color&&image!=null&&image.size==ColorFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
+            for(i in 0..15){
+                if(session.command("CF|"+i+"|"+OledFrameCodec.hex(image,i*192,(i+1)*192))!="OK")throw IOException("Color frame failed")
+            }
+            session.lastSent=image
+        }else if(vibration==0&&session.frames&&!session.color&&image!=null&&image.size==OledFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
             for(i in 0..3){
                 if(session.command("FRAME|"+i+"|"+OledFrameCodec.hex(image,i*192,(i+1)*192))!="OK")throw IOException("Frame failed")
             }
             session.lastSent=image
         }else if(session.frames&&image==null&&session.lastSent!=null){
-            if(session.command("CLEARFRAME")!="OK")throw IOException("Clear failed")
+            if(session.command(if(session.color)"CLEARCOLOR" else "CLEARFRAME")!="OK")throw IOException("Clear failed")
             session.lastSent=null
         }
-        return Exchange("Підключено Bluetooth · "+if(session.frames)"живі моделі OLED" else "базові моделі",session.frames,vibration)
+        return Exchange("Підключено Bluetooth · "+(if(session.color)"кольоровий IPS" else if(session.frames)"живі моделі OLED" else "базові моделі"),session.frames,vibration,session.color)
     }
     private class WifiSession{
         var frames:Boolean?=null
+        var color=false
         var vibrationSupported:Boolean?=null
         var lastSent:ByteArray?=null
-        fun reset(){frames=null;vibrationSupported=null;lastSent=null}
+        fun reset(){frames=null;color=false;vibrationSupported=null;lastSent=null}
     }
     @Suppress("DEPRECATION")
     private fun exchange(session:WifiSession,data:Map<String,String>?,image:ByteArray?):Exchange{
@@ -216,24 +226,27 @@ internal class Esp32Bridge(context:Context){
             }finally{c.disconnect()}
         }
         if(request("/api/info")!="PIXUBI/1"){session.reset();return Exchange("ESP32 не розпізнано")}
-        if(session.frames==null)session.frames=request("/api/caps")=="FRAMES/1"
+        if(session.frames==null){session.frames=request("/api/caps")=="FRAMES/1";session.color=session.frames==true&&request("/api/display")=="COLOR/1"}
         val supported=session.frames==true
         val vibration=if(session.vibrationSupported!=false){
             val value=vibrationFrom(request("/api/vibration"))
             session.vibrationSupported=value!=null
             value?:0
         }else 0
-        if(data==null)return Exchange("Підключено · створи роботика",supported,vibration)
+        if(data==null)return Exchange("Підключено · створи роботика",supported,vibration,session.color)
         val body=data.entries.joinToString("&"){URLEncoder.encode(it.key,"UTF-8")+"="+URLEncoder.encode(it.value,"UTF-8")}
         if(request("/api/sync",body)!="OK")throw IOException("Sync failed")
-        if(vibration==0&&supported&&image!=null&&image.size==OledFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
+        if(vibration==0&&session.color&&image!=null&&image.size==ColorFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
+            if(request("/api/color","frame="+OledFrameCodec.hex(image))!="OK")throw IOException("Color frame failed")
+            session.lastSent=image
+        }else if(vibration==0&&supported&&!session.color&&image!=null&&image.size==OledFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
             if(request("/api/frame","frame="+OledFrameCodec.hex(image))!="OK")throw IOException("Frame failed")
             session.lastSent=image
         }else if(supported&&image==null&&session.lastSent!=null){
-            if(request("/api/frame","clear=1")!="OK")throw IOException("Clear failed")
+            if(request(if(session.color)"/api/color" else "/api/frame","clear=1")!="OK")throw IOException("Clear failed")
             session.lastSent=null
         }
-        return Exchange("Підключено Wi-Fi · "+if(supported)"живі моделі OLED" else "базові моделі",supported,vibration)
+        return Exchange("Підключено Wi-Fi · "+(if(session.color)"кольоровий IPS" else if(supported)"живі моделі OLED" else "базові моделі"),supported,vibration,session.color)
     }
     private fun oledText(s:String):String{
         val map=mapOf('а' to "a",'б' to "b",'в' to "v",'г' to "h",'ґ' to "g",'д' to "d",'е' to "e",'є' to "ye",'ж' to "zh",'з' to "z",'и' to "y",'і' to "i",'ї' to "yi",'й' to "y",'к' to "k",'л' to "l",'м' to "m",'н' to "n",'о' to "o",'п' to "p",'р' to "r",'с' to "s",'т' to "t",'у' to "u",'ф' to "f",'х' to "kh",'ц' to "ts",'ч' to "ch",'ш' to "sh",'щ' to "shch",'ь' to "",'ю' to "yu",'я' to "ya")
@@ -255,7 +268,7 @@ internal class Esp32Bridge(context:Context){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){
                 Column(Modifier.weight(1f)){
-                    Text("Синхронізація OLED",style=MaterialTheme.typography.titleMedium)
+                    Text("Синхронізація ESP32",style=MaterialTheme.typography.titleMedium)
                     Text(bridge.status,style=MaterialTheme.typography.bodySmall)
                 }
                 Switch(checked=bridge.enabled,onCheckedChange={bridge.setSyncEnabled(it)})
@@ -270,7 +283,7 @@ internal class Esp32Bridge(context:Context){
                 },label={Text("Bluetooth")})
             }
             if(bridge.transport=="bluetooth"){
-                Text("Проший новий Bridge для живих моделей OLED та датчика вібрації GPIO27; Bridge 2 теж підтримується. Спочатку сполучи PIXUBI-BT в налаштуваннях Android. Домашній Wi-Fi може залишатися активним.")
+                Text("Проший новий Bridge для кольорових IPS або OLED моделей та датчика вібрації GPIO27; Bridge 2 теж підтримується. Спочатку сполучи PIXUBI-BT в налаштуваннях Android. Домашній Wi-Fi може залишатися активним.")
                 if(!bridge.bluetoothPermission()&&Build.VERSION.SDK_INT>=31){
                     OutlinedButton(onClick={permission.launch(Manifest.permission.BLUETOOTH_CONNECT)}){Text("Дозволити Bluetooth")}
                 }
@@ -280,17 +293,17 @@ internal class Esp32Bridge(context:Context){
                 devices.forEach{(name,address)->
                     FilterChip(selected=address==bridge.deviceAddress,onClick={bridge.chooseDevice(address)},label={Text("$name · $address")},modifier=Modifier.fillMaxWidth())
                 }
-                OutlinedTextField(value=keyDraft,onValueChange={keyDraft=it.take(32)},label={Text("Пароль з OLED / Wi-Fi")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+                OutlinedTextField(value=keyDraft,onValueChange={keyDraft=it.take(32)},label={Text("Пароль з дисплея / Wi-Fi")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
                 OutlinedButton(onClick={bridge.savePairingKey(keyDraft)},enabled=keyDraft.trim().length>=8,modifier=Modifier.fillMaxWidth()){Text("Підтвердити пароль")}
                 Text("Пароль зберігається лише до закриття гри.")
             }else{
-                Text("Вибери Wi-Fi PIXUBI-Connect. Пароль з'явиться на OLED та у Serial Monitor після запуску.")
+                Text("Вибери Wi-Fi PIXUBI-Connect. Пароль з'явиться на дисплеї та у Serial Monitor після запуску.")
                 OutlinedButton(onClick={runCatching{context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS))}},modifier=Modifier.fillMaxWidth()){Text("Відкрити Wi-Fi")}
                 Text("Залишайся в мережі, навіть якщо Android повідомляє про відсутність інтернету.")
             }
             Text("Увімкни синхронізацію і повернись на базу.")
             Text("Датчик вібрації: VCC → 3V3, GND → GND, DO → GPIO27. "+when(bridge.vibrationPhase){1->"Трясе!";2->"Відновлюється";else->"Очікування"},style=MaterialTheme.typography.bodySmall)
-            Text("OLED: серія, еволюція, енергія, міцність, настрій, рухи та репліки. Працює локально, без сервера. Після виходу з гри дисплей продовжує локальну анімацію; прогрес зберігає телефон.",style=MaterialTheme.typography.bodySmall)
+            Text("IPS ST7789 / OLED: серія, еволюція, енергія, міцність, настрій, рухи та репліки. Працює локально, без сервера. Після виходу з гри дисплей продовжує локальну анімацію; прогрес зберігає телефон.",style=MaterialTheme.typography.bodySmall)
         }
     }
 }
