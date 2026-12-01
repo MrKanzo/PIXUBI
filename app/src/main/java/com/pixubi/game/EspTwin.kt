@@ -138,6 +138,7 @@ private class TwinPainter(private val c:NativeCanvas){
         if(top>0||g and 2!=0){val k=if(top>0)col(top) else 17;rr(x-19,y+32,8,27,3,k);rr(x+11,y+32,8,27,3,k);line(x-19,y+55,x+19,y+55,k)}
         if(!animal){if(pants>0)for(e in listOf(-1,1))rr(x+e*15-7,y+57,14,18,3,col(pants))
             if(shoes>0||g and 32!=0)for(e in listOf(-1,1))rr(x+e*17-11,y+78,22,8,3,if(shoes>0)col(shoes) else 17)}
+        if(animal)for(i in 0..3){val a=x-49+i*27;if(pants>0)rr(a+3,y+55,12,17,3,col(pants));if(shoes>0||g and 32!=0)rr(a,y+75,18,7,2,if(shoes>0)col(shoes) else 17)}
         if(g and 4!=0)rr(x-59,y+30,12,27,3,17)
         if(g and 8!=0)rr(x+47,y+30,12,27,3,17)
         if(g and 16!=0)rr(x-35,y+34,9,23,3,17)
