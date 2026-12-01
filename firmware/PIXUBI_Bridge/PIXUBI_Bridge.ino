@@ -18,6 +18,56 @@ int level=1,energy=100,hp=100,mood=100,position=50;
 unsigned long lastSync=0,lastFrame=0,bootAt=0;
 bool synced=false,displayOK=false;
 
+// SW-18010P digital output; CHANGE works with either comparator polarity.
+// ISR catches short pulses even while OLED or Wi-Fi is busy.
+constexpr int VIB_PIN=27;
+portMUX_TYPE vibMux=portMUX_INITIALIZER_UNLOCKED;
+volatile uint32_t vibEdges=0,vibLastUs=0;
+uint32_t vibSeen=0,vibLastMs=0,vibEvent=0,vibBoot=0;
+bool vibStarted=false;
+void IRAM_ATTR onVibration(){
+  uint32_t now=micros();
+  portENTER_CRITICAL_ISR(&vibMux);
+  if(now-vibLastUs>=12000){vibLastUs=now;vibEdges++;}
+  portEXIT_CRITICAL_ISR(&vibMux);
+}
+void pollVibration(){
+  portENTER_CRITICAL(&vibMux);
+  uint32_t edges=vibEdges;
+  portEXIT_CRITICAL(&vibMux);
+  if(edges!=vibSeen){
+    uint32_t now=millis();
+    if(!vibStarted||now-vibLastMs>=2300)vibEvent++;
+    vibStarted=true;vibLastMs=now;vibSeen=edges;
+  }
+}
+int vibrationPhase(){
+  if(!vibStarted)return 0;
+  uint32_t elapsed=millis()-vibLastMs;
+  if(elapsed<1600)return 1;
+  if(elapsed<2300)return 2;
+  vibStarted=false;return 0;
+}
+String vibrationStatus(){
+  return String("VIB/1|")+String(vibBoot)+"|"+String(vibEvent)+"|"+String(vibrationPhase());
+}
+
+// Keep the existing phone bitmap protocol available in this firmware.
+uint8_t liveFrame[768],pendingFrame[768];
+bool frameReady=false;
+uint8_t frameParts=0;
+int hexDigit(char c){if(c>='0'&&c<='9')return c-'0';if(c>='A'&&c<='F')return c-'A'+10;if(c>='a'&&c<='f')return c-'a'+10;return -1;}
+bool decodeFrame(const String& hex,uint8_t* out,size_t n){
+  if(hex.length()!=2*n)return false;
+  for(size_t i=0;i<n;i++){int a=hexDigit(hex[2*i]),b=hexDigit(hex[2*i+1]);if(a<0||b<0)return false;out[i]=(a<<4)|b;}
+  return true;
+}
+void httpFrame(){
+  if(server.hasArg("clear")){frameReady=false;frameParts=0;server.send(200,"text/plain","OK");return;}
+  if(!decodeFrame(server.arg("frame"),pendingFrame,768)){server.send(400,"text/plain","BAD");return;}
+  memcpy(liveFrame,pendingFrame,768);frameReady=true;frameParts=0;server.send(200,"text/plain","OK");
+}
+
 String field(const char* key,size_t limit){String s=server.arg(key);return s.substring(0,limit);}
 int number(const char* key,int lo,int hi){return constrain(server.arg(key).toInt(),lo,hi);}
 void syncState(){
@@ -34,6 +84,19 @@ void handleBtFrame(const String& frame){
   }
   if(!btAuthenticated){bt.println("DENIED");return;}
   if(frame=="PING"){bt.println("OK");return;}
+  if(frame=="CAPS"){bt.println("FRAMES/1");return;}
+  if(frame=="VIBRATION"){bt.println(vibrationStatus());return;}
+  if(frame=="CLEARFRAME"){frameReady=false;frameParts=0;bt.println("OK");return;}
+  if(frame.startsWith("FRAME|")){
+    int split=frame.indexOf('|',6);
+    if(split!=7||frame[6]<'0'||frame[6]>'3'){bt.println("BAD");return;}
+    int part=frame[6]-'0';
+    if(part==0)frameParts=0;
+    if(!decodeFrame(frame.substring(8),pendingFrame+part*192,192)){frameParts=0;bt.println("BAD");return;}
+    frameParts|=1<<part;
+    if(frameParts==15){memcpy(liveFrame,pendingFrame,768);frameReady=true;frameParts=0;}
+    bt.println("OK");return;
+  }
   if(!frame.startsWith("SYNC|")){bt.println("BAD");return;}
   String v[11];int start=5;
   for(int i=0;i<10;i++){
@@ -107,9 +170,29 @@ void drawRobot(bool online){
   }
   line(24,54,104,54);
 }
+void drawVibrationFace(int phase){
+  int dx=phase==1?((millis()/80)%2?3:-3):0;
+  int x=64+dx;
+  rect(x-43,3,86,58,series=="NEXUS"?14:8);
+  if(series=="KAGE"){line(x-40,17,x-19,9);line(x+40,17,x+19,9);}
+  if(series=="VALKYRIE"||series=="COMPANION"){line(x-42,10,x-53,3);line(x+42,10,x+53,3);}
+  if(phase==1){
+    for(int e=-1;e<=1;e+=2){
+      int ex=x+e*21;
+      line(ex-9,19,ex+9,35);line(ex-9,35,ex+9,19);
+    }
+    oled.drawCircle(x,46,6,1);
+    line(3,16,10,11);line(3,33,10,28);line(118,11,125,16);line(118,28,125,33);
+  }else{
+    line(x-30,26,x-12,26);line(x+12,26,x+30,26);
+    oled.drawCircle(x,45,4,1);
+  }
+}
 void render(){
   if(!displayOK)return;
   oled.clearDisplay();oled.setTextSize(1);oled.setTextColor(SSD1306_WHITE);
+  int vib=vibrationPhase();
+  if(vib!=0){drawVibrationFace(vib);oled.display();return;}
   if(!synced&&millis()-bootAt<18000){
     textAt(0,0,"PIXUBI BRIDGE 2");textAt(0,12,"WiFi: PIXUBI-Connect");textAt(0,24,btReady?"BT: PIXUBI-BT":"BT: unavailable");textAt(0,36,"Password:");textAt(0,48,password);
   }else{
@@ -117,14 +200,15 @@ void render(){
     textAt(0,0,series+" "+tier);textAt(108,0,online?linkType:"OFF");
     bar(0,10,'E',energy);bar(44,10,'H',hp);bar(88,10,'M',mood);
     if(!online&&action!="SLEEP")action="IDLE";
-    drawRobot(online);
-    if(online&&speech.length()){oled.fillRect(0,55,128,9,0);int start=(millis()/350)%max(1,(int)speech.length()-19);textAt(0,56,speech.substring(start,start+21));}
-    else textAt(0,56,String("L")+level+" "+action);
+    if(online&&frameReady){oled.drawBitmap(0,16,liveFrame,128,48,1);}
+    else drawRobot(online);
+    if(!frameReady&&online&&speech.length()){oled.fillRect(0,55,128,9,0);int start=(millis()/350)%max(1,(int)speech.length()-19);textAt(0,56,speech.substring(start,start+21));}
+    else if(!online||!frameReady)textAt(0,56,String("L")+level+" "+action);
   }
   oled.display();
 }
 void setup(){
-  Serial.begin(115200);Wire.begin(21,22);displayOK=oled.begin(SSD1306_SWITCHCAPVCC,0x3C);
+  Serial.begin(115200);pinMode(VIB_PIN,INPUT_PULLUP);vibBoot=esp_random();attachInterrupt(digitalPinToInterrupt(VIB_PIN),onVibration,CHANGE);Wire.begin(21,22);displayOK=oled.begin(SSD1306_SWITCHCAPVCC,0x3C);
   prefs.begin("pixubi-bridge",false);password=prefs.getString("ap_pass","");
   if(password.length()<8){char key[13];snprintf(key,sizeof(key),"%08lx%04lx",(unsigned long)esp_random(),(unsigned long)(esp_random()&0xffff));password=key;prefs.putString("ap_pass",password);}
   prefs.end();
@@ -137,7 +221,10 @@ void setup(){
   Serial.printf("PIXUBI Bluetooth: %s\n",btReady?"OK":"FAIL");
   server.on("/api/info",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI/1");});
   server.on("/api/sync",HTTP_POST,syncState);
+  server.on("/api/vibration",HTTP_GET,[]{server.send(200,"text/plain",vibrationStatus());});
+  server.on("/api/caps",HTTP_GET,[]{server.send(200,"text/plain","FRAMES/1");});
+  server.on("/api/frame",HTTP_POST,httpFrame);
   server.on("/",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI Bridge 2. Wi-Fi or Bluetooth.");});
   server.begin();bootAt=millis();render();
 }
-void loop(){server.handleClient();pollBluetooth();if(millis()-lastFrame>=100){lastFrame=millis();render();}delay(2);}
+void loop(){pollVibration();server.handleClient();pollBluetooth();pollVibration();if(millis()-lastFrame>=100){lastFrame=millis();render();}delay(2);}
