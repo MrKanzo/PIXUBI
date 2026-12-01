@@ -37,6 +37,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
     var profileName by remember{mutableStateOf(WorldProfile.load(context))}
     fun save(p:WorldPet){val before=pet;WorldStorage.save(context,p);pet=p;onSeries(p.series);if(before!=null&&p.tier!=before.tier){effect(WorldFx.EVOLVE);onSound(PixubiSound.HAPPY)}}
     val foreground=LocalPixubiForeground.current
+    val climate=rememberClimate(foreground)
     LaunchedEffect(Unit){pet?.let{save(WorldRules.tick(it,System.currentTimeMillis()))}}
     LaunchedEffect(foreground,pet?.mission?.until,pet?.mode,pet?.adventure?.battle!=null){
         if(!foreground)return@LaunchedEffect
@@ -124,13 +125,14 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                     }
                 }
                 Text(HabitatCatalog.of(p.series).title,style=MaterialTheme.typography.titleMedium)
+                ClimateStatus(climate)
                 val face=when{p.mode!=WorldMode.AWAKE->RobotFace.SLEEP;p.integrity<30||p.mood<25->RobotFace.SAD;action==RobotAction.ATTACK->RobotFace.ANGRY;p.mood>75->RobotFace.HAPPY;else->RobotFace.NEUTRAL}
                 WorldShowcase(p,action,if(fx==WorldFx.CONTACT&&careAnimation!=null)RobotFace.HAPPY else face,fx,fxEvent,
                     Modifier.fillMaxWidth().height(320.dp),roam=true,onTap={
                         if(p.mode==WorldMode.AWAKE&&p.mission==null){
                             careAnimation=RobotAction.WAVE;careEvent++;effect(WorldFx.CONTACT);onSound(PixubiSound.TAP)
                         }
-                    },speech=if(speechEnabled)speech.line else null,esp32=esp32)
+                    },speech=if(speechEnabled)speech.line else null,esp32=esp32,climate=climate,climateSpeech=speechEnabled)
                 BaseLocationPanel(p,onReturn={requestReturn()},onWake={save(WorldRules.mode(p,WorldMode.AWAKE,System.currentTimeMillis()))})
                 BaseDistrict(p,onOpen={building=it})
                 WorldMeter("Енергія",p.energy);WorldMeter("Міцність",p.integrity);WorldMeter("Настрій",p.mood)
