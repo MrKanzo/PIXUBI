@@ -1,0 +1,37 @@
+name: PIXUBI ESP32 firmware
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/esp32-firmware.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        display: [st7789, ssd1306]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Install ESP32 core and display libraries
+        run: |
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.5
+          arduino-cli lib install "Adafruit GFX Library" "Adafruit ST7735 and ST7789 Library" "Adafruit SSD1306"
+      - name: Compile
+        shell: bash
+        run: |
+          FLAGS=""
+          if [ "${{ matrix.display }}" = ssd1306 ]; then FLAGS="-DPIXUBI_USE_OLED=1"; fi
+          arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=huge_app,FlashSize=4M --build-property "compiler.cpp.extra_flags=$FLAGS" --output-dir output firmware/PIXUBI_Bridge
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PIXUBI-ESP32-${{ matrix.display }}
+          path: output/*.bin
+          if-no-files-found: error
