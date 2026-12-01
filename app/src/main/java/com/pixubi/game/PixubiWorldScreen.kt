@@ -38,6 +38,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
     fun save(p:WorldPet){val before=pet;WorldStorage.save(context,p);pet=p;onSeries(p.series);if(before!=null&&p.tier!=before.tier){effect(WorldFx.EVOLVE);onSound(PixubiSound.HAPPY)}}
     val foreground=LocalPixubiForeground.current
     val climate=rememberClimate(foreground)
+    SideEffect{esp32?.updateClimate(climate)}
     LaunchedEffect(Unit){pet?.let{save(WorldRules.tick(it,System.currentTimeMillis()))}}
     LaunchedEffect(foreground,pet?.mission?.until,pet?.mode,pet?.adventure?.battle!=null){
         if(!foreground)return@LaunchedEffect
@@ -117,7 +118,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                 }
             }
             if(page=="twin"){
-                EspTwinPanel(p,esp32,onCare={i->save(WorldRules.care(p,i));onSound(PixubiSound.HAPPY)})
+                EspTwinPanel(p,esp32,onPurchase={price->if(p.coins>=price){save(p.copy(coins=p.coins-price));true}else false},onCare={i->save(WorldRules.care(p,i));onSound(PixubiSound.HAPPY)})
                 OutlinedButton(onClick={page="home"},modifier=Modifier.fillMaxWidth()){Text("← До основної бази")}
             }else if(page=="home"){
                 if(!guideProgress.finished&&!guideProgress.dismissed)Card(Modifier.fillMaxWidth()){
