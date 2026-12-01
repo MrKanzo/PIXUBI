@@ -3,6 +3,11 @@ package com.pixubi.game
 import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.bluetooth.BluetoothSocket
 import android.content.pm.PackageManager
 import android.os.Build
@@ -57,13 +62,31 @@ internal class Esp32Bridge(context:Context){
     fun savePairingKey(value:String){pairingKey=value.trim().take(32)}
     fun bluetoothPermission()=Build.VERSION.SDK_INT<31 ||
         app.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)==PackageManager.PERMISSION_GRANTED
+    fun scanPermission()=Build.VERSION.SDK_INT>=31 && bluetoothPermission() &&
+        app.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)==PackageManager.PERMISSION_GRANTED
+    @SuppressLint("MissingPermission")
+    fun startSearch():Boolean=scanPermission()&&runCatching{adapter?.startDiscovery()==true}.getOrDefault(false)
+    @SuppressLint("MissingPermission")
+    fun stopSearch(){if(scanPermission())runCatching{adapter?.cancelDiscovery()}}
+    @SuppressLint("MissingPermission")
+    fun pair(address:String):Boolean{
+        if(!bluetoothPermission())return false
+        stopSearch()
+        return runCatching{
+            val device=adapter?.getRemoteDevice(address)?:return false
+            device.bondState==BluetoothDevice.BOND_BONDED||device.bondState==BluetoothDevice.BOND_BONDING||device.createBond()
+        }.getOrDefault(false)
+    }
+    var searching by mutableStateOf(false)
+        private set
+    fun searchState(value:Boolean){searching=value}
     private val adapter get()=app.getSystemService(BluetoothManager::class.java)?.adapter
     @SuppressLint("MissingPermission")
     fun pairedDevices():List<Pair<String,String>>{
         if(!bluetoothPermission())return emptyList()
         return runCatching{
             adapter?.bondedDevices.orEmpty().map{(it.name?:"Bluetooth") to it.address}
-                .filter{it.first.startsWith("PIXUBI",ignoreCase=true)}.sortedBy{it.second}
+                .sortedWith(compareBy<Pair<String,String>>{!it.first.startsWith("PIXUBI",ignoreCase=true)}.thenBy{it.first})
         }.getOrDefault(emptyList())
     }
     private var pet:WorldPet?=WorldStorage.load(app)
@@ -116,6 +139,7 @@ internal class Esp32Bridge(context:Context){
         framesSupported=false; colorFramesSupported=false
         try{
             while(enabled){
+                if(mode=="bluetooth"&&searching){session.close();delay(400);continue}
                 val data=payload()
                 val image=latestFrame
                 val result=withContext(Dispatchers.IO){
@@ -167,6 +191,7 @@ internal class Esp32Bridge(context:Context){
         if(key.length<8)return Exchange("Введи пароль з дисплея")
         if(session.socket==null){
             val device=a.bondedDevices.firstOrNull{it.address==address}?:return Exchange("Спочатку сполучи PIXUBI-BT в Android")
+            stopSearch()
             val s=device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"))
             session.socket=s
             s.connect()
@@ -254,16 +279,61 @@ internal class Esp32Bridge(context:Context){
     }
 }
 
+@SuppressLint("MissingPermission")
 @Composable internal fun Esp32Settings(bridge:Esp32Bridge){
     val context=LocalContext.current
     val foreground=LocalPixubiForeground.current
     var devices by remember{mutableStateOf(bridge.pairedDevices())}
+    var found by remember{mutableStateOf(emptyList<Pair<String,String>>())}
+    var note by remember{mutableStateOf("")}
+    var showAll by remember{mutableStateOf(false)}
+    fun scan(){
+        found=emptyList()
+        bridge.searchState(true)
+        if(!bridge.startSearch()){bridge.searchState(false);note="Не вдалося почати пошук. Перевір Bluetooth та дозволи."}
+        else note="Шукаю пристрої поблизу…"
+    }
+    val scanPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()){
+        devices=bridge.pairedDevices()
+        if(bridge.scanPermission())scan() else note="Потрібен дозвіл на пристрої поблизу."
+    }
+    DisposableEffect(context,bridge){
+        val receiver=object:BroadcastReceiver(){
+            override fun onReceive(c:Context?,intent:Intent?){
+                when(intent?.action){
+                    BluetoothDevice.ACTION_FOUND->{
+                        @Suppress("DEPRECATION")
+                        val d=intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)?:return
+                        val name=runCatching{d.name}.getOrNull()?:intent.getStringExtra(BluetoothDevice.EXTRA_NAME)?: "Bluetooth"
+                        if(name.startsWith("PIXUBI",true)||name.startsWith("ESP32",true)){
+                            found=(found+(name to d.address)).distinctBy{it.second}
+                        }
+                    }
+                    BluetoothDevice.ACTION_BOND_STATE_CHANGED->{
+                        devices=bridge.pairedDevices()
+                        if(devices.any{it.second==bridge.deviceAddress})note="Сполучено. Введи пароль з дисплея."
+                    }
+                    BluetoothAdapter.ACTION_DISCOVERY_FINISHED->{bridge.searchState(false);note=if(found.isEmpty())"PIXUBI не знайдено. Перезапусти ESP32 або відкрий Bluetooth Android." else "Пошук завершено."}
+                }
+            }
+        }
+        val filter=IntentFilter().apply{
+            addAction(BluetoothDevice.ACTION_FOUND);addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED)
+        }
+        ContextCompat.registerReceiver(context,receiver,filter,ContextCompat.RECEIVER_EXPORTED)
+        onDispose{bridge.stopSearch();bridge.searchState(false);context.unregisterReceiver(receiver)}
+    }
+    LaunchedEffect(bridge.searching){if(bridge.searching){delay(30000);bridge.stopSearch();bridge.searchState(false)}}
+    LaunchedEffect(foreground){if(!foreground){bridge.stopSearch();bridge.searchState(false)}}
     var keyDraft by remember{mutableStateOf(bridge.pairingKey)}
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){
         devices=bridge.pairedDevices()
     }
     LaunchedEffect(foreground,bridge.transport){if(foreground)devices=bridge.pairedDevices()}
-    LaunchedEffect(devices,bridge.transport){if(bridge.transport=="bluetooth"&&devices.size==1&&bridge.deviceAddress!=devices[0].second)bridge.chooseDevice(devices[0].second)}
+    LaunchedEffect(devices,bridge.transport){
+        val pix=devices.filter{it.first.startsWith("PIXUBI",true)}
+        if(bridge.transport=="bluetooth"&&bridge.deviceAddress.isBlank()&&pix.size==1)bridge.chooseDevice(pix[0].second)
+    }
     Card(Modifier.fillMaxWidth()){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){
@@ -289,9 +359,22 @@ internal class Esp32Bridge(context:Context){
                 }
                 OutlinedButton(onClick={runCatching{context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))}},modifier=Modifier.fillMaxWidth()){Text("Відкрити Bluetooth")}
                 OutlinedButton(onClick={devices=bridge.pairedDevices()},modifier=Modifier.fillMaxWidth()){Text("Оновити список пристроїв")}
-                if(devices.isEmpty())Text("Сполучених PIXUBI-BT поки немає.")
-                devices.forEach{(name,address)->
-                    FilterChip(selected=address==bridge.deviceAddress,onClick={bridge.chooseDevice(address)},label={Text("$name · $address")},modifier=Modifier.fillMaxWidth())
+                if(Build.VERSION.SDK_INT>=31){
+                    OutlinedButton(onClick={
+                        if(bridge.searching){bridge.stopSearch();bridge.searchState(false)}
+                        else if(bridge.scanPermission())scan()
+                        else scanPermission.launch(arrayOf(Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_SCAN))
+                    },modifier=Modifier.fillMaxWidth()){Text(if(bridge.searching)"Зупинити пошук" else "Знайти PIXUBI поблизу")}
+                    if(note.isNotEmpty())Text(note,style=MaterialTheme.typography.bodySmall)
+                    found.filter{candidate->devices.none{it.second==candidate.second}}.forEach{(name,address)->
+                        OutlinedButton(onClick={bridge.chooseDevice(address);note=if(bridge.pair(address))"Підтвердь сполучення в Android." else "Не вдалося почати сполучення."},modifier=Modifier.fillMaxWidth()){Text("Сполучити $name · $address")}
+                    }
+                }
+                val pixubiDevices=devices.filter{it.first.startsWith("PIXUBI",true)||it.first.startsWith("ESP32",true)||it.second==bridge.deviceAddress}
+                if(pixubiDevices.isEmpty())Text("Сполучених PIXUBI-BT поки немає.")
+                TextButton(onClick={showAll=!showAll}){Text(if(showAll)"Лише PIXUBI" else "Показати всі сполучені")}
+                (if(showAll)devices else pixubiDevices).forEach{(name,address)->
+                    FilterChip(selected=address==bridge.deviceAddress,onClick={bridge.stopSearch();bridge.searchState(false);bridge.chooseDevice(address)},label={Text("$name · $address")},modifier=Modifier.fillMaxWidth())
                 }
                 OutlinedTextField(value=keyDraft,onValueChange={keyDraft=it.take(32)},label={Text("Пароль з дисплея / Wi-Fi")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
                 OutlinedButton(onClick={bridge.savePairingKey(keyDraft)},enabled=keyDraft.trim().length>=8,modifier=Modifier.fillMaxWidth()){Text("Підтвердити пароль")}
