@@ -337,8 +337,22 @@ internal class Esp32Bridge(context:Context){
     }
     if(twinOpen){
         OutlinedButton(onClick={twinOpen=false},modifier=Modifier.fillMaxWidth()){Text("← Підключення ESP32")}
-        val pet=remember{WorldStorage.load(context)}
-        if(pet!=null)EspTwinPanel(pet,bridge) else Text("Спочатку створи роботика на базі.")
+        var pet by remember{mutableStateOf(WorldStorage.load(context))}
+        LaunchedEffect(foreground){
+            if(foreground)while(true){
+                val current=WorldStorage.load(context)
+                val next=current?.let{WorldRules.tick(it,System.currentTimeMillis())}
+                if(next!=null&&next!=current)WorldStorage.save(context,next)
+                pet=next
+                delay(15000)
+            }
+        }
+        pet?.let{p->EspTwinPanel(p,bridge,onCare={i->
+            val current=WorldStorage.load(context)
+            if(current!=null&&current.mode==WorldMode.AWAKE&&current.mission==null){
+                val next=WorldRules.care(current,i);WorldStorage.save(context,next);pet=next
+            }
+        })}?:Text("Спочатку створи роботика на базі.")
         return
     }
     OutlinedButton(onClick={bridge.stopSearch();bridge.searchState(false);twinOpen=true},modifier=Modifier.fillMaxWidth()){Text("Відкрити цифрового двійника")}
