@@ -22,6 +22,10 @@ internal object TwinWardrobe{
     fun owned(c:Context,p:WorldPet,slot:TwinSlot,i:Int)=prefs(c).getBoolean(key(p)+":"+slot.name+":"+i,false)
     fun wear(c:Context,p:WorldPet,slot:TwinSlot,i:Int){prefs(c).edit().putInt(key(p)+":"+slot.name,i).apply()}
     fun unlock(c:Context,p:WorldPet,slot:TwinSlot,i:Int){prefs(c).edit().putBoolean(key(p)+":"+slot.name+":"+i,true).putInt(key(p)+":"+slot.name,i).apply()}
+    fun warmth(o:List<Int>):Int{
+        fun item(i:Int)=o.getOrElse(i){0}
+        return (if(item(0) in listOf(2,3))4 else 0)+(if(item(2) in listOf(2,5,6))5 else 0)+(if(item(3)==4)4 else 0)+(if(item(4)==4)3 else 0)+(if(item(5)==1)3 else 0)
+    }
     fun price(i:Int)=35+i*15
     fun gear(p:WorldPet):Int=RobotSlot.entries.fold(0){mask,slot->if(p.equipment.equipped(slot)!=null)mask or (1 shl slot.ordinal) else mask}
     fun accent(p:WorldPet):Int=when(p.skin){
@@ -34,7 +38,8 @@ internal object TwinWardrobe{
     var revision by remember{mutableIntStateOf(0)}
     val worn=remember(p.series,p.name,revision){TwinWardrobe.worn(context,p)}
     Text("Магазин ESP · 36 речей",style=MaterialTheme.typography.titleMedium)
-    Text("Монети бази: "+p.coins+" · лише зовнішність, без бойових бонусів.")
+    Text("Монети бази: "+p.coins+" · Зимовий одяг зменшує озноб. Без бойових бонусів.")
+    Text("Умовний захист від холоду: +"+TwinWardrobe.warmth(worn)+"°C")
     TwinSlot.entries.chunked(2).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{s->FilterChip(category==s,{category=s},label={Text(s.title)},modifier=Modifier.weight(1f))}}}
     OutlinedButton(onClick={TwinWardrobe.wear(context,p,category,0);revision++;onChanged()}){Text("Зняти")}
     category.names.forEachIndexed{index,name->
