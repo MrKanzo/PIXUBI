@@ -28,10 +28,11 @@ internal object HabitatCatalog {
 }
 
 @Composable
-internal fun HabitatScene(series:RobotSeries,phase:Float,modifier:Modifier=Modifier,content:@Composable BoxScope.()->Unit){
+internal fun HabitatScene(series:RobotSeries,phase:Float,modifier:Modifier=Modifier,climate:ClimateScene?=null,content:@Composable BoxScope.()->Unit){
     Box(modifier.clipToBounds()){
         Canvas(Modifier.fillMaxSize()){
-            val h=HabitatCatalog.of(series)
+            val original=HabitatCatalog.of(series)
+            val h=if(climate==null)original else seasonalHabitat(original,climate)
             drawRect(Brush.verticalGradient(listOf(h.sky,h.horizon,h.ground),endY=size.height))
             // All geometry is in normalized coordinates; model renderer keeps its own scale.
             scale(size.width/100f,size.height/100f,Offset.Zero){
@@ -41,13 +42,14 @@ internal fun HabitatScene(series:RobotSeries,phase:Float,modifier:Modifier=Modif
                         RobotSeries.CLASSIC->workshop(h,phase)
                         RobotSeries.COMPANION->garden(h,phase)
                         RobotSeries.KAGE->temple(h,phase)
-                        RobotSeries.GLITCH->city(h,phase)
+                        RobotSeries.GLITCH->city(h,phase,climate==null)
                         RobotSeries.VALKYRIE->citadel(h,phase)
                         RobotSeries.NEXUS->quantum(h,phase)
                         RobotSeries.SYMBIONT->abyss(h,phase)
                         RobotSeries.MYCELIA->forest(h,phase)
                     }
                     floor(h,series,phase)
+                    climate?.let{climateGround(it,phase)}
                 }
             }
         }
@@ -117,7 +119,7 @@ private fun DrawScope.temple(h:Habitat,phase:Float){
     drawRect(Color(0xFF663F43),Offset(23f,36f),Size(54f,2.4f))
     drawRect(Color(0xFF252238),Offset(20f,31f),Size(60f,3f))
 }
-private fun DrawScope.city(h:Habitat,phase:Float){
+private fun DrawScope.city(h:Habitat,phase:Float,ambientRain:Boolean=true){
     for(i in 0..10){
         val x=i*10f-3f
         val top=16f+(i*17%35)
@@ -126,7 +128,7 @@ private fun DrawScope.city(h:Habitat,phase:Float){
         for(j in 0..4)if((i+j)%3!=0)drawRect(if(i%3==0)Color(0xFFDE81C2).copy(alpha=.3f)else h.light.copy(alpha=.25f),Offset(x+2f,top+4f+j*5f),Size(4f,.9f))
         if(i%3==0)stroke(h.light.copy(alpha=.6f),x+4f,top,x+4f,top-6f)
     }
-    for(i in 0..24){
+    if(ambientRain)for(i in 0..24){
         val x=(i*23%105).toFloat()
         val y=(i*17%60+phase*60f)%60f
         stroke(Color(0xFFB2D7ED).copy(alpha=.16f),x,y,x-1.4f,y+4f,.18f)
@@ -231,4 +233,36 @@ private fun DrawScope.floor(h:Habitat,series:RobotSeries,phase:Float){
     }
     drawOval(h.light.copy(alpha=.055f),Offset(19f,79f),Size(62f,17f))
     drawOval(h.light.copy(alpha=.10f),Offset(27f,83f),Size(46f,10f),style=Stroke(.25f))
+}
+
+private fun seasonalHabitat(h:Habitat,c:ClimateScene):Habitat{
+    val tint=when(c.season){ClimateSeason.WINTER->Color(0xFF94B9D7);ClimateSeason.SPRING->Color(0xFF64B691);ClimateSeason.SUMMER->Color(0xFFB8CB87);ClimateSeason.AUTUMN->Color(0xFFB17B47)}
+    val sky=if(c.night)lerp(h.sky,Color(0xFF080F29),.6f) else lerp(h.sky,if(c.weather==ClimateWeather.STORM)Color(0xFF414957) else Color(0xFF7EB2CE),.30f)
+    return h.copy(sky=sky,horizon=lerp(h.horizon,tint,if(c.night).15f else .35f),ground=lerp(h.ground,tint,if(c.season==ClimateSeason.WINTER).28f else .16f))
+}
+private fun DrawScope.climateGround(c:ClimateScene,phase:Float){
+    val winter=c.season==ClimateSeason.WINTER
+    if(c.weather==ClimateWeather.SNOW||(winter&&c.cold)){
+        for(i in 0..17){val x=(i*37%101).toFloat();val y=75f+i*13%24;drawOval(Color(0xFFD9EEFF).copy(alpha=.50f),Offset(x-3f,y),Size(8f+i%3,1.5f))}
+    }
+    if(c.weather==ClimateWeather.RAIN||c.weather==ClimateWeather.STORM){
+        for(i in 0..8){val x=(i*37%92+4).toFloat();val y=77f+i*13%20;drawOval(Color(0xFF87B9D3).copy(alpha=.26f),Offset(x,y),Size(7f,1.4f));val t=(phase*5f+i*.13f)%1f;drawOval(Color(0xFFA9D8EA).copy(alpha=(1f-t)*.3f),Offset(x+3f-t*2f,y-t*.5f),Size(t*4f+.1f,t+.1f),style=Stroke(.18f))}
+    }
+    if(c.season==ClimateSeason.AUTUMN)for(i in 0..13){val x=(i*29%97).toFloat();val y=76f+i*11%22;drawOval(Color(0xFFE7A65E).copy(alpha=.55f),Offset(x,y),Size(1.7f,.75f))}
+    if(c.season==ClimateSeason.SPRING||c.season==ClimateSeason.SUMMER)for(i in 0..7){val x=if(i<4)3f+i*4f else 82f+(i-4)*4f;val y=84f+i*7%13;stroke(Color(0xFF71C493),x,y,x+.8f,y-3f,.45f);if(c.season==ClimateSeason.SPRING)drawCircle(Color(0xFFF2AACB),.7f,Offset(x+.8f,y-3f))}
+}
+internal fun DrawScope.climateParticles(c:ClimateScene,phase:Float){
+    if(c.night)drawRect(Color(0xFF08132F).copy(alpha=.17f))
+    val wind=(c.wind/10).toFloat().coerceIn(0f,6f)
+    when(c.weather){
+        ClimateWeather.SNOW->for(i in 0..35){val y=(i*23+phase*200f)%100f;val x=(i*37+phase*wind*12f+sin(y*.12f+i)*2f)%100f;drawCircle(Color.White.copy(alpha=.6f),.35f+(i%3)*.18f,Offset((x+100f)%100f,y))}
+        ClimateWeather.RAIN,ClimateWeather.STORM->{
+            for(i in 0..38){val y=(i*17+phase*800f)%100f;val x=(i*29+phase*wind*20f)%100f;stroke(Color(0xFFB6DDF4).copy(alpha=.47f),x,y,x-1f-wind*.35f,y+4f,.22f)}
+            if(c.weather==ClimateWeather.STORM&&phase>.62f&&phase<.635f)drawRect(Color(0xFFE6EFFF).copy(alpha=.12f))
+        }
+        ClimateWeather.FOG->for(i in 0..5){val x=(i*29+phase*10f)%125f-25f;drawOval(Color(0xFFC5D0D8).copy(alpha=.14f),Offset(x,27f+i*11f),Size(55f,11f))}
+        ClimateWeather.CLEAR->if(!c.night)drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD78B).copy(alpha=.20f),Color.Transparent),Offset(83f,10f),25f),25f,Offset(83f,10f))
+        else->Unit
+    }
+    if(c.season==ClimateSeason.AUTUMN&&c.weather!=ClimateWeather.SNOW)for(i in 0..10){val y=(i*19+phase*100f)%100f;val x=(i*37+phase*wind*15f+sin(y*.1f)*3f)%100f;drawOval(Color(0xFFDB9755).copy(alpha=.7f),Offset((x+100f)%100f,y),Size(1.6f,.85f))}
 }
