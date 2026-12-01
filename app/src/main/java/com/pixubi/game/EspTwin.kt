@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -144,6 +145,8 @@ private class TwinPainter(private val c:NativeCanvas){
     }
     fun weather(c:ClimateScene,ms:Long){
         val t=(ms/50%2000).toInt()
+        if(c.weather==ClimateWeather.CLEAR&&!c.night){circle(210,40,10,7);for(i in 0..3){val x=195+i*10;line(x,23,x,27,7)}}
+        if(c.season==ClimateSeason.SPRING||c.season==ClimateSeason.SUMMER)for(i in 0..7){val x=if(i<4)5+i*12 else 194+(i-4)*12;line(x,190,x+2,182,6);if(c.season==ClimateSeason.SPRING)circle(x+2,182,2,22)}
         if(c.season==ClimateSeason.WINTER)for(i in 0..12)rr(i*37%235,160+i*13%35,7,2,1,24)
         if(c.weather==ClimateWeather.SNOW)for(i in 0..25)circle((i*37+t/3)%240,20+(i*29+t*2)%178,1+i%2,25)
         if(c.weather==ClimateWeather.RAIN||c.weather==ClimateWeather.STORM)for(i in 0..25){val x=(i*43+t)%240;val y=20+(i*31+t*9)%173;line(x,y,x-3,y+5,26)}
@@ -164,9 +167,9 @@ private class TwinPainter(private val c:NativeCanvas){
         when(f){RobotFace.SURPRISE->circle(x,y+19,6,18,false);RobotFace.SAD->arc(x,y+23,8,true,18);RobotFace.ANGRY,RobotFace.SLEEP->rr(x-6,y+18,12,3,1,18);else->arc(x,y+12,8,false,18)}
     }
     fun vibration(phase:Int,ms:Long){rect(0,0,240,240,0);val i=if(phase==1)7 else 5;val x=120+if(phase==1)if(ms/80%2==0L)-6 else 6 else 0;rr(x-99,30,198,180,28,10);rr(x-88,43,176,154,22,11);for(e in listOf(-1,1)){val ex=x+e*43;if(phase==1){for(j in -3..3){line(ex-23,78+j,ex+23,124+j,i);line(ex+23,78+j,ex-23,124+j,i)}}else rr(ex-23,99,46,6,3,i)};for(j in 0..2)circle(x,157,(if(phase==1)15 else 8)+j,i,false)}
-    fun hud(p:WorldPet,action:RobotAction,link:String){
+    fun hud(p:WorldPet,action:RobotAction,link:String,climate:ClimateScene,vib:Int){
         val accent=when(p.series){RobotSeries.KAGE->9;RobotSeries.VALKYRIE,RobotSeries.COMPANION->7;RobotSeries.SYMBIONT,RobotSeries.MYCELIA->6;RobotSeries.GLITCH->8;else->5}
-        text(6,6,p.series.name+" "+p.tier.name,accent);text(174,6,"L"+p.level,4);text(212,6,link,6);text(6,204,action.name,4)
+        text(6,6,p.series.name+" "+p.tier.name,accent);text(174,6,"L"+p.level,4);text(212,6,link,6);text(6,204,if(vib==1)"Whoa! Stop shaking!" else if(vib==2)"Oof..." else climate.reading?.let{it.temperature.toInt().toString()+"C "+climate.weather?.name+(if(climate.cold)" COLD" else if(climate.hot)" HOT" else "")}?:action.name,4)
         val values=listOf(p.integrity,p.energy,p.mood)
         for(i in 0..2){val x=5+i*80;val v=values[i].coerceIn(0,100);text(x,217,listOf("HP","BAT","MOOD")[i],4);text(x+40,217,"$v%");rr(x,229,69,6,2,2);if(v>0)rr(x,229,(v*69/100).coerceAtLeast(2),6,2,listOf(6,7,5)[i])}
     }
@@ -217,7 +220,7 @@ private class TwinPainter(private val c:NativeCanvas){
         val canvas=drawContext.canvas.nativeCanvas
         canvas.save();canvas.scale(size.width/240f,size.height/240f)
         val draw=TwinPainter(canvas)
-        run{draw.room(p.series,currentClimate.night);draw.weather(currentClimate,clock);draw.robot(p.series,p.tier.ordinal,if(vib==0)active else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,currentClimate.cold);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM")}
+        run{draw.room(p.series,currentClimate.night);draw.weather(currentClimate,clock);draw.robot(p.series,p.tier.ordinal,if(vib==0)active else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,currentClimate.cold);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM",currentClimate,vib)}
         canvas.restore()
     }
     ClimateStatus(currentClimate)
