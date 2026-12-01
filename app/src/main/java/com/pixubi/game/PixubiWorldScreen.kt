@@ -109,14 +109,17 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                     Column(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally){PixubiGlyph(id,active);Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1)}
                 }}
             }}
-            if(page!="home"&&!(page=="missions"&&p.mission!=null)&&speechEnabled)ComicPortrait(p,speech.line)
+            if(page!="home"&&page!="twin"&&!(page=="missions"&&p.mission!=null)&&speechEnabled)ComicPortrait(p,speech.line)
             if(page=="shop"||page=="construction"){
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     FilterChip(page=="shop",{page="shop"},label={Text("Предмети")},modifier=Modifier.weight(1f))
                     FilterChip(page=="construction",{page="construction"},label={Text("Будівлі")},modifier=Modifier.weight(1f))
                 }
             }
-            if(page=="home"){
+            if(page=="twin"){
+                EspTwinPanel(p,esp32,onCare={i->save(WorldRules.care(p,i));onSound(PixubiSound.HAPPY)})
+                OutlinedButton(onClick={page="home"},modifier=Modifier.fillMaxWidth()){Text("← До основної бази")}
+            }else if(page=="home"){
                 if(!guideProgress.finished&&!guideProgress.dismissed)Card(Modifier.fillMaxWidth()){
                     Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){
                         Text("Академія PIXUBI · ${guideProgress.completed.size}/${GuideLesson.entries.size}",style=MaterialTheme.typography.titleMedium)
@@ -133,6 +136,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                             careAnimation=RobotAction.WAVE;careEvent++;effect(WorldFx.CONTACT);onSound(PixubiSound.TAP)
                         }
                     },speech=if(speechEnabled)speech.line else null,esp32=esp32,climate=climate,climateSpeech=speechEnabled)
+                if(!BuildConfig.PLAY_DISTRIBUTION)OutlinedButton(onClick={page="twin"},modifier=Modifier.fillMaxWidth()){Text("⌁ ESP32 · цифровий двійник")}
                 BaseLocationPanel(p,onReturn={requestReturn()},onWake={save(WorldRules.mode(p,WorldMode.AWAKE,System.currentTimeMillis()))})
                 BaseDistrict(p,onOpen={building=it})
                 WorldMeter("Енергія",p.energy);WorldMeter("Міцність",p.integrity);WorldMeter("Настрій",p.mood)
