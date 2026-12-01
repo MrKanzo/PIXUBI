@@ -117,9 +117,9 @@ internal class Esp32Bridge(context:Context){
         if(!enabled)vibrationPhase=0
     }
     fun updatePet(p:WorldPet?){pet=p}
-    fun updatePose(p:WorldPet,action:RobotAction,face:RobotFace,view:RobotView,x:Float,speech:String?){
+    fun updatePose(p:WorldPet,action:RobotAction,face:RobotFace,view:RobotView,x:Float,speech:String?,nativeAction:String?=null){
         pet=p
-        pose=Pose(action.name,face.name,view.name,(x*100).toInt().coerceIn(0,100),speech.orEmpty())
+        pose=Pose(nativeAction?:action.name,face.name,view.name,(x*100).toInt().coerceIn(0,100),speech.orEmpty())
     }
     fun clearPose(){pose=null;clearFrame()}
     private fun payload():Map<String,String>?{
