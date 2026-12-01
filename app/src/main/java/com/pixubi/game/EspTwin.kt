@@ -57,7 +57,7 @@ private class TwinPainter(private val c:NativeCanvas){
         for(y in 168..198 step 10)line(0,y,239,y,2)
         rect(0,0,240,20,1);line(0,19,239,19,15);rect(0,199,240,41,1);line(0,199,239,199,15);line(79,215,79,236,2);line(159,215,159,236,2)
     }
-    fun robot(s:RobotSeries,rank:Int,action:RobotAction,face:RobotFace,view:RobotView,x:Int,ms:Long,accent:Int,gear:Int,outfit:List<Int>,vib:Int,cold:Boolean){
+    fun robot(s:RobotSeries,rank:Int,action:RobotAction,face:RobotFace,view:RobotView,x:Int,ms:Long,accent:Int,gear:Int,outfit:List<Int>,vib:Int,cold:Boolean,camp:String="",frost:Boolean=false,hot:Boolean=false){
         val pal=arrayOf(intArrayOf(0x38D1,0x85BC,0x07FF),intArrayOf(0xB2B0,0xF55B,0xFD1B),intArrayOf(0x318B,0x7358,0xA6FF),intArrayOf(0x4910,0xA2B9,0xFA68),intArrayOf(0x8C65,0xE6CB,0xFFE0),intArrayOf(0x2354,0x4E1F,0x07FF),intArrayOf(0x2AC5,0x77A8,0xBFE0),intArrayOf(0x3BCB,0xA6D2,0x7FF6))
         pal[s.ordinal].copyInto(colors,16);colors[18]=accent
         val a=action.name
@@ -65,7 +65,8 @@ private class TwinPainter(private val c:NativeCanvas){
         val walking=a in listOf("WALK","RUN","NINJA_DASH")
         val tick=(ms/100%12).toInt();val wave=if(tick<6)tick else 12-tick
         val lift=if(a=="JUMP")wave*4 else if(a=="HOVER"||a=="BIO_FLIGHT")12+wave else 0
-        val y=92-lift+if(a=="SLEEP")4 else if(walking)wave/2 else wave/3
+        val sitting=camp=="CAMP_LIGHT"||camp=="CAMP_WARM"
+        val y=92-lift+(if(a=="SLEEP")4 else if(walking)wave/2 else 0)+(if(sitting)18 else 0)
         val step=if(walking)if(tick<6)5 else -5 else 0
         val w=(if(s==RobotSeries.KAGE)43 else if(animal)45 else 49)+rank*2
         c.save();c.clipRect(0,20,240,199)
@@ -78,9 +79,11 @@ private class TwinPainter(private val c:NativeCanvas){
             for(i in 0..3){val l=x-49+i*27;val d=if(i%2==1)step else -step;rr(l,y+53+d,18,29,5,20);rr(l+3,y+54+d,12,23,4,17)}
             for(i in 0..2){val l=x-30+i*30;if(s==RobotSeries.MYCELIA){circle(l,y+29,13,16);circle(l,y+25,10,17);circle(l,y+22,3,18)}else tri(l-8,y+35,l,y+9,l+8,y+35,18)}
         }else{
-            for(e in listOf(-1,1)){val l=x+e*(17+rank*2);rr(l-12,y+54+e*step,24,32,6,20);rr(l-9,y+55+e*step,18,24,4,17);rr(l-13,y+77+e*step,26,9,3,16);rr(l-8,y+78+e*step,16,3,1,18)}
+            for(e in listOf(-1,1)){val l=x+e*(17+rank*2)
+                if(sitting){rr(l-14,y+51,28,18,7,20);rr(l-11,y+53,22,12,5,17);rr(l-16,y+62,31,7,3,16)}
+                else{rr(l-12,y+54+e*step,24,32,6,20);rr(l-9,y+55+e*step,18,24,4,17);rr(l-13,y+77+e*step,26,9,3,16);rr(l-8,y+78+e*step,16,3,1,18)}}
             val torso=if(s==RobotSeries.KAGE)23+rank*2 else 31+rank*2;rr(x-torso,y+24,torso*2,43,12,20);rr(x-torso+3,y+25,torso*2-6,36,10,16);rr(x-torso+7,y+27,torso*2-14,16,6,17);circle(x,y+43,12,20);circle(x,y+43,8,18);circle(x-2,y+40,3,19)
-            for(e in listOf(-1,1)){val l=x+e*(42+rank*2);val ay=y+28+if(a=="WAVE"&&e==1)-32+wave*2 else e*step;rr(l-9,ay,18,34,7,20);rr(l-6,ay+2,12,25,5,17);rr(l-8,ay+25,16,10,4,16)}
+            for(e in listOf(-1,1)){val l=x+e*(42+rank*2);val ay=y+28+if(a=="WAVE"&&e==1)-32+wave*2 else e*step;if(cold||sitting){line(l,ay+5,x+e*22,y+42,17);rr(l-7,ay,14,19,5,20);rr(l-5,ay+2,10,15,4,17);rr(x+e*20-8,y+40,16,12,4,17)}else{rr(l-9,ay,18,34,7,20);rr(l-6,ay+2,12,25,5,17);rr(l-8,ay+25,16,10,4,16)}}
         }
         if(s==RobotSeries.COMPANION)for(e in listOf(-1,1)){rr(x+e*(w-4)-8,y-29,16,65+rank*5,7,16);rr(x+e*(w-4)-5,y-25,10,56+rank*5,5,17)}
         if(s==RobotSeries.KAGE){tri(x-w,y+17,x-w-20,y+50,x-w+12,y+32,18);rr(x+39,y+27,7,46,2,20);line(x+42,y+28,x+66,y-21,19)}
@@ -100,6 +103,8 @@ private class TwinPainter(private val c:NativeCanvas){
         if(a=="TELEPORT"||a=="BIO_CAMOUFLAGE")for(i in 0..7)line(x-61+(i%2)*12,y-35+i*14+wave,x-61+(i%2)*12+34+wave*5,y-35+i*14+wave,18)
         if(a=="BIO_GROW")for(e in listOf(-1,1))tri(x+e*39,y+26,x+e*(48+wave),y-16,x+e*58,y+25,18)
         clothes(x,y,w,gear,outfit,0,animal)
+        if(vib==0&&!sitting&&frost&&ms%4500<1200){val t=(ms%4500/150).toInt();for(i in 0..2)circle(x+13+t*3+i*5,y+16-t-i*2,2+i,24,false)}
+        if(vib==0&&a=="IDLE"&&hot&&ms%7000<1300)circle(x+w-8,y-15+(ms%7000/150).toInt()*3,3,5)
         c.restore()
     }
     private fun side(s:RobotSeries,rank:Int,a:String,f:RobotFace,view:RobotView,x:Int,y:Int,step:Int,wave:Int,ms:Long,gear:Int,outfit:List<Int>){
@@ -144,6 +149,14 @@ private class TwinPainter(private val c:NativeCanvas){
         if(g and 16!=0)rr(x-35,y+34,9,23,3,17)
         if(extra>0){val k=col(extra);when(extra){1->rr(x-25,y+27,50,7,3,k);2->rr(x-39,y+33,12,26,4,k);3->{circle(x-w,y-8,7,k);circle(x+w,y-8,7,k)};4->{circle(x+56,y-24,8,k);circle(x+56,y-24,3,19)};5->{tri(x-27,y+35,x-60,y+5,x-52,y+55,k);tri(x+27,y+35,x+60,y+5,x+52,y+55,k)};6->{arc(x,y-49,43,true,k);line(x+40,y-49,x+40,y+40,k)}}}
     }
+    fun campFire(lit:Boolean,ms:Long){
+        for(i in 0..4)rr(188+i*7,188-i%2*3,9,6,2,10)
+        line(190,188,224,181,27);line(190,181,224,188,27)
+        val t=(ms/100%6).toInt()
+        if(lit){tri(193,183,207,151-t,222,183,8);tri(198,183,211,159+t,219,183,29);tri(203,183,208,169-t,214,183,7)
+            for(i in 0..3){val z=(ms/80+i*7).toInt()%30;circle(202+(i*7+z)%15,152-z,1,7)}}
+        else if(t<3){line(201,177,207,177,7);line(205,174,205,180,7)}
+    }
     fun weather(c:ClimateScene,ms:Long){
         val t=(ms/50%2000).toInt()
         if(c.weather==ClimateWeather.CLEAR&&!c.night){circle(210,40,10,7);for(i in 0..3){val x=195+i*10;line(x,23,x,27,7)}}
@@ -151,7 +164,7 @@ private class TwinPainter(private val c:NativeCanvas){
         if(c.season==ClimateSeason.WINTER)for(i in 0..12)rr(i*37%235,160+i*13%35,7,2,1,24)
         if(c.weather==ClimateWeather.SNOW)for(i in 0..25)circle((i*37+t/3)%240,20+(i*29+t*2)%178,1+i%2,25)
         if(c.weather==ClimateWeather.RAIN||c.weather==ClimateWeather.STORM)for(i in 0..25){val x=(i*43+t)%240;val y=20+(i*31+t*9)%173;line(x,y,x-3,y+5,26)}
-        if(c.weather==ClimateWeather.FOG)for(i in 0..5)rect((i*43+t/4)%220,40+i*23,20,2,24)
+        if(c.weather==ClimateWeather.FOG)for(i in 0..5){val x=(i*47+t/7)%290-45;val y=42+i*23;for(j in 0..8)for(k in 0..47)if((k+j+i)%4==0&&(k-24)*(k-24)*16+(j-4)*(j-4)*576<9216)rect(x+k,y+j,1,1,24)}
         if(c.hot)for(i in 0..5)line(7+i*44,28,10+i*44,37,29)
         if(c.season==ClimateSeason.AUTUMN)for(i in 0..9)rr((i*29+t/2)%240,20+(i*23+t)%176,3,2,1,29)
     }
@@ -179,7 +192,8 @@ private class TwinPainter(private val c:NativeCanvas){
 @Composable internal fun EspTwinPanel(p:WorldPet,bridge:Esp32Bridge?,onCare:((Int)->Unit)?=null,onPurchase:((Int)->Boolean)?=null,climate:ClimateScene?=null){
     val foreground=LocalPixubiForeground.current
     val context=LocalContext.current
-    val currentClimate=climate?:rememberClimate(foreground)
+    val localClimate=rememberClimate(foreground&&climate==null)
+    val currentClimate=climate?:localClimate
     SideEffect{bridge?.updateClimate(currentClimate)}
     var outfitRevision by remember{mutableIntStateOf(0)}
     val outfit=remember(p.name,p.series,outfitRevision){TwinWardrobe.worn(context,p)}
@@ -190,15 +204,19 @@ private class TwinPainter(private val c:NativeCanvas){
     var clock by remember{mutableLongStateOf(SystemClock.elapsedRealtime())}
     var speech by remember{mutableStateOf<String?>(null)}
     var auto by remember{mutableStateOf(true)}
+    val effective=(currentClimate.reading?.temperature?.toInt()?:999)+TwinWardrobe.warmth(outfit)
+    val cold=effective<=0
+    val coldStart=remember(cold,auto,p.series){SystemClock.elapsedRealtime()}
+    var campStart by remember{mutableStateOf<Long?>(null)}
     val free=p.mode==WorldMode.AWAKE&&p.mission==null
     val active=if(p.mode!=WorldMode.AWAKE)RobotAction.SLEEP else p.mission?.task?.action?:chosen?:RobotAction.IDLE
-    val emotion=if(!free&&p.mode!=WorldMode.AWAKE)RobotFace.SLEEP else expression?:if(currentClimate.cold||currentClimate.hot)RobotFace.SAD else if(p.mood<25)RobotFace.SAD else if(p.mood>75)RobotFace.HAPPY else RobotFace.NEUTRAL
+    val emotion=if(!free&&p.mode!=WorldMode.AWAKE)RobotFace.SLEEP else expression?:if(currentClimate.hot)RobotFace.SAD else if(p.mood<25)RobotFace.SAD else if(p.mood>75)RobotFace.HAPPY else RobotFace.NEUTRAL
     val vib=bridge?.vibrationPhase?:0
     LaunchedEffect(foreground){if(foreground)while(true){clock=SystemClock.elapsedRealtime();delay(50)}}
     LaunchedEffect(free){if(!free){chosen=null;expression=null;speech=null}}
     LaunchedEffect(event){if(event!=0){delay(4000);chosen=null;expression=null;speech=null}}
-    LaunchedEffect(foreground,free,auto){
-        if(foreground&&free&&auto)while(true){
+    LaunchedEffect(foreground,free,auto,cold){
+        if(foreground&&free&&auto&&!cold)while(true){
             delay(14000)
             if(chosen==null&&expression==null){
                 val options=listOf(RobotAction.WALK to "Патрулюю територію.",RobotAction.RUN to "Турборежим!",RobotAction.WAVE to "Є хто живий?",RobotAction.JUMP to "Гравітація? Не сьогодні!",RobotAction.SCAN to "Сканую твою кімнату... жартую.",RobotAction.DRONE_SWARM to "Викликаю мікропідкріплення.",RobotAction.HOVER to "Ноги? А навіщо?",RobotAction.HACK to "Завантажую гарний настрій.",RobotAction.ENERGY_SHIELD to "Режим: не чіпати.",RobotAction.TELEPORT to "Пікселі розбіглися!")
@@ -207,12 +225,26 @@ private class TwinPainter(private val c:NativeCanvas){
             }
         }
     }
+    val ct=(clock-(campStart?:coldStart)).coerceAtLeast(0)%42000
+    val forced=campStart!=null&&clock-(campStart?:clock)<20500
+    val time=if(forced)ct+18000 else ct
+    val camp=if(free&&chosen==null&&vib==0&&((auto&&cold)||forced))when{
+        time in 18000L until 21500L->"CAMP_WALK"
+        time in 21500L until 25000L->"CAMP_LIGHT"
+        time in 25000L until 35000L->"CAMP_WARM"
+        time in 35000L until 38500L->"CAMP_RETURN"
+        else->""
+    }else ""
+    val cycle=if(effective<=-15)5000L else if(effective<=0)8500L else 16000L
+    val shiver=effective<=9&&active==RobotAction.IDLE&&camp.isEmpty()&&clock%cycle<(if(effective<=-15)1700 else if(effective<=0)900 else 450)
+    val shownAction=if(camp=="CAMP_WALK"||camp=="CAMP_RETURN")RobotAction.WALK else active
     val roam=active==RobotAction.WALK||active==RobotAction.RUN||active==RobotAction.NINJA_DASH
     val t=(clock/80%100).toInt()
-    val pos=if(roam)(if(t<50)t else 100-t)*2 else 50
-    val view=if(!roam)RobotView.FRONT else if(t<50)RobotView.RIGHT else RobotView.LEFT
-    val shownFace=when(vib){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->emotion}
-    SideEffect{bridge?.updatePose(p,if(vib==0)active else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,speech?:ClimateRules.reaction(currentClimate,p.series))}
+    val pos=when(camp){"CAMP_WALK"->50+((time-18000)*45/3500).toInt();"CAMP_RETURN"->95-((time-35000)*45/3500).toInt();"CAMP_LIGHT","CAMP_WARM"->95;else->if(roam)(if(t<50)t else 100-t)*2 else 50}
+    val view=when(camp){"CAMP_WALK"->RobotView.RIGHT;"CAMP_RETURN"->RobotView.LEFT;else->if(!roam)RobotView.FRONT else if(t<50)RobotView.RIGHT else RobotView.LEFT}
+    val shownFace=when(vib){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->when{camp=="CAMP_WARM"->RobotFace.HAPPY;camp=="CAMP_LIGHT"->RobotFace.NEUTRAL;shiver->RobotFace.SAD;else->emotion}}
+    val campSpeech=when(camp){"CAMP_WALK"->"Піду пошукаю тепло.";"CAMP_LIGHT"->"Зараз розпалю вогник.";"CAMP_WARM"->"Ох, нарешті тепло!";"CAMP_RETURN"->"Повертаюся до патруля.";else->null}
+    SideEffect{bridge?.updatePose(p,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,campSpeech?:speech?:ClimateRules.reaction(currentClimate,p.series),nativeAction=if(vib==0&&camp.isNotEmpty())camp else if(active==RobotAction.IDLE)"TWIN_IDLE" else null)}
     DisposableEffect(bridge){onDispose{bridge?.clearPose()}}
     Text("ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
     Text(p.name+" · "+p.tier.title+" · рівень "+p.level)
@@ -221,17 +253,18 @@ private class TwinPainter(private val c:NativeCanvas){
         val canvas=drawContext.canvas.nativeCanvas
         canvas.save();canvas.scale(size.width/240f,size.height/240f)
         val draw=TwinPainter(canvas)
-        run{draw.room(p.series,currentClimate.night);draw.weather(currentClimate,clock);draw.robot(p.series,p.tier.ordinal,if(vib==0)active else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,currentClimate.cold);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM",currentClimate,vib)}
+        run{draw.room(p.series,currentClimate.night);draw.weather(currentClimate,clock);if(camp.isNotEmpty())draw.campFire(camp=="CAMP_WARM"||camp=="CAMP_RETURN",clock);draw.robot(p.series,p.tier.ordinal,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,shiver,camp,currentClimate.cold,currentClimate.hot);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM",currentClimate,vib)}
         canvas.restore()
     }
     ClimateStatus(currentClimate)
     OutlinedButton(onClick={shop=!shop},modifier=Modifier.fillMaxWidth()){Text(if(shop)"Закрити магазин ESP" else "Магазин одягу ESP")}
     if(shop)TwinShop(p,onPurchase){outfitRevision++}
-    Text(speech?: ClimateRules.reaction(currentClimate,p.series)?: "Спільний прогрес із основним роботиком. Візуальні дії не витрачають ресурсів.",style=MaterialTheme.typography.bodySmall)
+    Text(campSpeech?:speech?: ClimateRules.reaction(currentClimate,p.series)?: "Спільний прогрес із основним роботиком. Візуальні дії не витрачають ресурсів.",style=MaterialTheme.typography.bodySmall)
     if(onCare!=null)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         listOf("Заряд","Ремонт","Синхронізація").forEachIndexed{i,label->OutlinedButton(onClick={onCare(i)},enabled=free){Text(label)}}
     }
     Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Text("Самостійні приколи",Modifier.weight(1f));Switch(auto,{auto=it})}
+    OutlinedButton(enabled=free,onClick={chosen=null;expression=null;campStart=SystemClock.elapsedRealtime()},modifier=Modifier.fillMaxWidth()){Text("Розпалити вогнище")}
     Text("Приколи та анімації")
     RobotAction.entries.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{a->FilterChip(selected=chosen==a,onClick={chosen=a;expression=when(a){RobotAction.ATTACK->RobotFace.ANGRY;RobotAction.SLEEP->RobotFace.SLEEP;RobotAction.SCAN->RobotFace.SURPRISE;else->RobotFace.HAPPY};speech=a.title+"!";event++},enabled=free,label={Text(a.title,maxLines=2)},modifier=Modifier.weight(1f))}}}
     Text("Емоції")
