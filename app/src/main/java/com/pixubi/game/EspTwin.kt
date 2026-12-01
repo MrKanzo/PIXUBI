@@ -20,7 +20,7 @@ import kotlinx.coroutines.delay
 // Coordinates and RGB565 colors follow the native ST7789 Twin firmware.
 private class TwinPainter(private val c:NativeCanvas){
     private val p=Paint().apply{isAntiAlias=false;typeface=Typeface.MONOSPACE}
-    private val colors=intArrayOf(0x0843,0x1128,0x19AB,0xFFFF,0xA65A,0x07FF,0x47EA,0xFFE0,0xFA68,0xC39F,0x8412,0,0x10A6,0x32AC,0x2129,0x4B2E,0,0,0,0xF7BF,0x0843,0x29AA,0xFBAE,0x7DFF)
+    private val colors=intArrayOf(0x0843,0x1128,0x19AB,0xFFFF,0xA65A,0x07FF,0x47EA,0xFFE0,0xFA68,0xC39F,0x8412,0,0x10A6,0x32AC,0x2129,0x4B2E,0,0,0,0xF7BF,0x0843,0x29AA,0xFBAE,0x7DFF,0xBDF7,0xE73C,0x5B9F,0xA2EA,0x4E69,0xFBE0,0xC59F,0x632C)
     private fun rgb(v:Int):Int=android.graphics.Color.rgb(((v shr 11)and 31)*255/31,((v shr 5)and 63)*255/63,(v and 31)*255/31)
     private fun ink(i:Int){p.color=rgb(colors[i]);p.style=Paint.Style.FILL}
     fun rr(x:Int,y:Int,w:Int,h:Int,r:Int,i:Int){if(w<=0||h<=0)return;ink(i);c.drawRoundRect(x.toFloat(),y.toFloat(),(x+w).toFloat(),(y+h).toFloat(),r.toFloat(),r.toFloat(),p)}
@@ -55,9 +55,9 @@ private class TwinPainter(private val c:NativeCanvas){
         for(y in 168..198 step 10)line(0,y,239,y,2)
         rect(0,0,240,20,1);line(0,19,239,19,15);rect(0,199,240,41,1);line(0,199,239,199,15);line(79,215,79,236,2);line(159,215,159,236,2)
     }
-    fun robot(s:RobotSeries,rank:Int,action:RobotAction,face:RobotFace,view:RobotView,x:Int,ms:Long){
+    fun robot(s:RobotSeries,rank:Int,action:RobotAction,face:RobotFace,view:RobotView,x:Int,ms:Long,accent:Int,gear:Int,outfit:List<Int>,vib:Int,cold:Boolean){
         val pal=arrayOf(intArrayOf(0x38D1,0x85BC,0x07FF),intArrayOf(0xB2B0,0xF55B,0xFD1B),intArrayOf(0x318B,0x7358,0xA6FF),intArrayOf(0x4910,0xA2B9,0xFA68),intArrayOf(0x8C65,0xE6CB,0xFFE0),intArrayOf(0x2354,0x4E1F,0x07FF),intArrayOf(0x2AC5,0x77A8,0xBFE0),intArrayOf(0x3BCB,0xA6D2,0x7FF6))
-        pal[s.ordinal].copyInto(colors,16)
+        pal[s.ordinal].copyInto(colors,16);colors[18]=accent
         val a=action.name
         val animal=s==RobotSeries.SYMBIONT||s==RobotSeries.MYCELIA
         val walking=a in listOf("WALK","RUN","NINJA_DASH")
@@ -68,6 +68,8 @@ private class TwinPainter(private val c:NativeCanvas){
         val w=(if(s==RobotSeries.KAGE)43 else if(animal)45 else 49)+rank*2
         c.save();c.clipRect(0,20,240,199)
         rr(x-49,184,98,8,4,2)
+        c.translate((if(vib==1)if(ms/80%2==0L)-6 else 6 else if(cold)if(ms/110%2==0L)-2 else 2 else 0).toFloat(),0f)
+        if(view!=RobotView.FRONT){side(s,rank,a,face,view,x,y,step,wave,ms,gear,outfit);c.restore();return}
         if(rank>=3||s==RobotSeries.VALKYRIE||a=="BIO_FLIGHT")for(e in listOf(-1,1)){tri(x+e*23,y+25,x+e*67,y-25,x+e*57,y+53,16);tri(x+e*30,y+23,x+e*62,y-14,x+e*51,y+42,18)}
         if(animal){
             rr(x-55,y+22,110,44,15,20);rr(x-52,y+24,104,36,12,16)
@@ -75,7 +77,7 @@ private class TwinPainter(private val c:NativeCanvas){
             for(i in 0..2){val l=x-30+i*30;if(s==RobotSeries.MYCELIA){circle(l,y+29,13,16);circle(l,y+25,10,17);circle(l,y+22,3,18)}else tri(l-8,y+35,l,y+9,l+8,y+35,18)}
         }else{
             for(e in listOf(-1,1)){val l=x+e*(17+rank*2);rr(l-12,y+54+e*step,24,32,6,20);rr(l-9,y+55+e*step,18,24,4,17);rr(l-13,y+77+e*step,26,9,3,16);rr(l-8,y+78+e*step,16,3,1,18)}
-            rr(x-31-rank*2,y+24,62+rank*4,43,12,20);rr(x-28-rank*2,y+25,56+rank*4,36,10,16);rr(x-24,y+27,48,16,6,17);circle(x,y+43,12,20);circle(x,y+43,8,18);circle(x-2,y+40,3,19)
+            val torso=if(s==RobotSeries.KAGE)23+rank*2 else 31+rank*2;rr(x-torso,y+24,torso*2,43,12,20);rr(x-torso+3,y+25,torso*2-6,36,10,16);rr(x-torso+7,y+27,torso*2-14,16,6,17);circle(x,y+43,12,20);circle(x,y+43,8,18);circle(x-2,y+40,3,19)
             for(e in listOf(-1,1)){val l=x+e*(42+rank*2);val ay=y+28+if(a=="WAVE"&&e==1)-32+wave*2 else e*step;rr(l-9,ay,18,34,7,20);rr(l-6,ay+2,12,25,5,17);rr(l-8,ay+25,16,10,4,16)}
         }
         if(s==RobotSeries.COMPANION)for(e in listOf(-1,1)){rr(x+e*(w-4)-8,y-29,16,65+rank*5,7,16);rr(x+e*(w-4)-5,y-25,10,56+rank*5,5,17)}
@@ -95,14 +97,65 @@ private class TwinPainter(private val c:NativeCanvas){
         if(a=="ATTACK"||a=="NINJA_DASH")line(x+30,y+24,x+64,y-18,18)
         if(a=="TELEPORT"||a=="BIO_CAMOUFLAGE")for(i in 0..7)line(x-61+(i%2)*12,y-35+i*14+wave,x-61+(i%2)*12+34+wave*5,y-35+i*14+wave,18)
         if(a=="BIO_GROW")for(e in listOf(-1,1))tri(x+e*39,y+26,x+e*(48+wave),y-16,x+e*58,y+25,18)
+        clothes(x,y,w,gear,outfit,0,animal)
         c.restore()
+    }
+    private fun side(s:RobotSeries,rank:Int,a:String,f:RobotFace,view:RobotView,x:Int,y:Int,step:Int,wave:Int,ms:Long,gear:Int,outfit:List<Int>){
+        val d=if(view==RobotView.RIGHT)1 else -1
+        val animal=s==RobotSeries.SYMBIONT||s==RobotSeries.MYCELIA
+        if(animal){rr(x-44,y+22,88,43,13,16);for(i in 0..3)rr(x-38+i*21,y+53+if(i%2==0)step else -step,15,29,5,17)}
+        else{
+            for(e in listOf(-1,1)){val l=x+e*(9+step);rr(l-9,y+52,18,34,5,20);rr(l-6,y+54,12,26,4,17);rr(l-9+d*5,y+77,23,9,3,16);rect(l-5+d*5,y+78,14,3,18)}
+            rr(x-21,y+23,42,44,9,20);rr(x-18,y+25,36,37,8,16);rr(x-14,y+26,28,13,4,17)
+            rr(x-9-step,y+27,18,34,6,20);rr(x-6-step,y+29,12,24,4,17)
+        }
+        if(s==RobotSeries.KAGE){tri(x-d*14,y+18,x-d*(56+wave),y+31,x-d*10,y+35,18);line(x-d*25,y+48,x-d*42,y-22,19)}
+        if(rank>=3||s==RobotSeries.VALKYRIE)tri(x-d*13,y+25,x-d*60,y-19,x-d*49,y+55,17)
+        val hx=x+d*8
+        rr(hx-31,y-34,62,67,13,20);rr(hx-28,y-31,56,60,11,16);rr(hx-24,y-28,48,12,5,17)
+        rr(hx+d*12-20,y-21,40,49,9,20);circle(hx-d*17,y-1,7,17)
+        val ex=hx+d*14
+        when{
+            a=="SLEEP"||f==RobotFace.SLEEP||ms%3100<130->rr(ex-10,y-5,20,4,2,18)
+            f==RobotFace.HAPPY->arc(ex,y+2,10,true,18)
+            f==RobotFace.SURPRISE->{circle(ex,y-4,10,18);circle(ex,y-4,4,20)}
+            f==RobotFace.ANGRY||f==RobotFace.SAD->{rr(ex-9,y-10,18,17,4,18);val k=if(f==RobotFace.ANGRY)d else -d;tri(ex-12,y-16,ex+12,y-16,ex+k*12,y-3,20)}
+            else->{rr(ex-8,y-14,16,21,5,18);rr(ex-5,y-11,5,5,2,19)}
+        }
+        if(f==RobotFace.SURPRISE)circle(ex,y+15,5,18,false)else if(f==RobotFace.SAD)arc(ex,y+19,7,true,18)else rr(ex-5,y+15,10,3,1,18)
+        clothes(hx,y,31,gear,outfit,d,animal)
+    }
+    private fun clothes(x:Int,y:Int,w:Int,g:Int,o:List<Int>,d:Int,animal:Boolean){
+        fun item(i:Int)=o.getOrElse(i){0}
+        fun col(v:Int)=25+((v-1).coerceAtLeast(0)%6)
+        val hat=item(0);val mask=item(1);val top=item(2);val pants=item(3);val shoes=item(4);val extra=item(5)
+        if(hat>0||g and 1!=0){val k=if(hat>0)col(hat) else 17
+            when(hat){1->{rr(x-w,y-43,w*2,15,5,k);rect(x-6,y-32,w+18,5,k)};2->rr(x-w,y-48,w*2,19,9,k);4->{rect(x-w+7,y-39,w*2-14,10,k);for(e in -1..1)tri(x+e*20-8,y-39,x+e*20,y-54,x+e*20+8,y-39,k)};6->{rr(x-w,y-46,w*2,17,8,k);rr(x-w-8,y-34,w*2+16,6,2,k)};else->{rr(x-w,y-42,w*2,12,4,k);rect(x-w,y-31,5,16,k);rect(x+w-5,y-31,5,16,k)}}
+        }
+        if(mask>0){val k=col(mask);if(mask==3||mask==4){rr(x-29,y+18,58,8,3,k)}else if(d==0){for(e in listOf(-1,1)){val a=x+e*21;line(a-13,y-16,a+13,y-16,k);line(a-13,y+10,a+13,y+10,k);line(a-13,y-16,a-13,y+10,k);line(a+13,y-16,a+13,y+10,k)};line(x-8,y-4,x+8,y-4,k)}else{line(x+d*14-11,y-16,x+d*14+11,y-16,k);line(x+d*14-11,y+10,x+d*14+11,y+10,k)}}
+        if(top>0||g and 2!=0){val k=if(top>0)col(top) else 17;rr(x-19,y+32,8,27,3,k);rr(x+11,y+32,8,27,3,k);line(x-19,y+55,x+19,y+55,k)}
+        if(!animal){if(pants>0)for(e in listOf(-1,1))rr(x+e*15-7,y+57,14,18,3,col(pants))
+            if(shoes>0||g and 32!=0)for(e in listOf(-1,1))rr(x+e*17-11,y+78,22,8,3,if(shoes>0)col(shoes) else 17)}
+        if(g and 4!=0)rr(x-59,y+30,12,27,3,17)
+        if(g and 8!=0)rr(x+47,y+30,12,27,3,17)
+        if(g and 16!=0)rr(x-35,y+34,9,23,3,17)
+        if(extra>0){val k=col(extra);when(extra){1->rr(x-25,y+27,50,7,3,k);2->rr(x-39,y+33,12,26,4,k);3->{circle(x-w,y-8,7,k);circle(x+w,y-8,7,k)};4->{circle(x+56,y-24,8,k);circle(x+56,y-24,3,19)};5->{tri(x-27,y+35,x-60,y+5,x-52,y+55,k);tri(x+27,y+35,x+60,y+5,x+52,y+55,k)};6->{arc(x,y-49,43,true,k);line(x+40,y-49,x+40,y+40,k)}}}
+    }
+    fun weather(c:ClimateScene,ms:Long){
+        val t=(ms/50%2000).toInt()
+        if(c.season==ClimateSeason.WINTER)for(i in 0..12)rr(i*37%235,160+i*13%35,7,2,1,24)
+        if(c.weather==ClimateWeather.SNOW)for(i in 0..25)circle((i*37+t/3)%240,20+(i*29+t*2)%178,1+i%2,25)
+        if(c.weather==ClimateWeather.RAIN||c.weather==ClimateWeather.STORM)for(i in 0..25){val x=(i*43+t)%240;val y=20+(i*31+t*9)%173;line(x,y,x-3,y+5,26)}
+        if(c.weather==ClimateWeather.FOG)for(i in 0..5)rect((i*43+t/4)%220,40+i*23,20,2,24)
+        if(c.hot)for(i in 0..5)line(7+i*44,28,10+i*44,37,29)
+        if(c.season==ClimateSeason.AUTUMN)for(i in 0..9)rr((i*29+t/2)%240,20+(i*23+t)%176,3,2,1,29)
     }
     private fun eyes(x:Int,y:Int,blink:Boolean,f:RobotFace){
         for(e in listOf(-1,1)){val ex=x+e*21
             when{
                 blink||f==RobotFace.SLEEP->rr(ex-11,y-2,22,4,2,18)
                 f==RobotFace.HAPPY->arc(ex,y+6,11,true,18)
-                f==RobotFace.SAD||f==RobotFace.ANGRY->{rr(ex-9,y-6,18,16,4,18);val d=if(f==RobotFace.ANGRY)e else -e;tri(ex-12,y-13,ex+12,y-13,ex+d*12,y+1,20)}
+                f==RobotFace.SAD||f==RobotFace.ANGRY->{rr(ex-9,y-6,18,16,4,18);val d=if(f==RobotFace.ANGRY)-e else e;tri(ex-12,y-13,ex+12,y-13,ex+d*12,y+1,20)}
                 f==RobotFace.SURPRISE->{circle(ex,y,11,18);circle(ex,y,5,20)}
                 else->{rr(ex-9,y-10,18,21,5,18);rr(ex-5,y-7,5,5,2,19)}
             }
@@ -118,8 +171,14 @@ private class TwinPainter(private val c:NativeCanvas){
     }
 }
 
-@Composable internal fun EspTwinPanel(p:WorldPet,bridge:Esp32Bridge?,onCare:((Int)->Unit)?=null){
+@Composable internal fun EspTwinPanel(p:WorldPet,bridge:Esp32Bridge?,onCare:((Int)->Unit)?=null,onPurchase:((Int)->Boolean)?=null,climate:ClimateScene?=null){
     val foreground=LocalPixubiForeground.current
+    val context=LocalContext.current
+    val currentClimate=climate?:rememberClimate(foreground)
+    SideEffect{bridge?.updateClimate(currentClimate)}
+    var outfitRevision by remember{mutableIntStateOf(0)}
+    val outfit=remember(p.name,p.series,outfitRevision){TwinWardrobe.worn(context,p)}
+    var shop by remember{mutableStateOf(false)}
     var chosen by remember(p.series){mutableStateOf<RobotAction?>(null)}
     var expression by remember(p.series){mutableStateOf<RobotFace?>(null)}
     var event by remember{mutableIntStateOf(0)}
@@ -128,7 +187,7 @@ private class TwinPainter(private val c:NativeCanvas){
     var auto by remember{mutableStateOf(true)}
     val free=p.mode==WorldMode.AWAKE&&p.mission==null
     val active=if(p.mode!=WorldMode.AWAKE)RobotAction.SLEEP else p.mission?.task?.action?:chosen?:RobotAction.IDLE
-    val emotion=if(!free&&p.mode!=WorldMode.AWAKE)RobotFace.SLEEP else expression?:if(p.mood<25)RobotFace.SAD else if(p.mood>75)RobotFace.HAPPY else RobotFace.NEUTRAL
+    val emotion=if(!free&&p.mode!=WorldMode.AWAKE)RobotFace.SLEEP else expression?:if(currentClimate.cold||currentClimate.hot)RobotFace.SAD else if(p.mood<25)RobotFace.SAD else if(p.mood>75)RobotFace.HAPPY else RobotFace.NEUTRAL
     val vib=bridge?.vibrationPhase?:0
     LaunchedEffect(foreground){if(foreground)while(true){clock=SystemClock.elapsedRealtime();delay(50)}}
     LaunchedEffect(free){if(!free){chosen=null;expression=null;speech=null}}
@@ -157,10 +216,13 @@ private class TwinPainter(private val c:NativeCanvas){
         val canvas=drawContext.canvas.nativeCanvas
         canvas.save();canvas.scale(size.width/240f,size.height/240f)
         val draw=TwinPainter(canvas)
-        if(vib!=0)draw.vibration(vib,clock)else{draw.room(p.series);draw.robot(p.series,p.tier.ordinal,active,emotion,view,78+84*pos/100,clock);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM")}
+        run{draw.room(p.series);draw.weather(currentClimate,clock);draw.robot(p.series,p.tier.ordinal,if(vib==0)active else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,currentClimate.cold);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM")}
         canvas.restore()
     }
-    Text(speech?: "Спільний прогрес із основним роботиком. Візуальні дії не витрачають ресурсів.",style=MaterialTheme.typography.bodySmall)
+    ClimateStatus(currentClimate)
+    OutlinedButton(onClick={shop=!shop},modifier=Modifier.fillMaxWidth()){Text(if(shop)"Закрити магазин ESP" else "Магазин одягу ESP")}
+    if(shop)TwinShop(p,onPurchase){outfitRevision++}
+    Text(speech?: ClimateRules.reaction(currentClimate,p.series)?: "Спільний прогрес із основним роботиком. Візуальні дії не витрачають ресурсів.",style=MaterialTheme.typography.bodySmall)
     if(onCare!=null)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         listOf("Заряд","Ремонт","Синхронізація").forEachIndexed{i,label->OutlinedButton(onClick={onCare(i)},enabled=free){Text(label)}}
     }
