@@ -118,7 +118,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                 }
             }
             if(page=="twin"){
-                EspTwinPanel(p,esp32,onPurchase={price->if(p.coins>=price){save(p.copy(coins=p.coins-price));true}else false},onCare={i->save(WorldRules.care(p,i));onSound(PixubiSound.HAPPY)})
+                EspTwinPanel(p,esp32,climate=climate,onPurchase={price->if(p.coins>=price){save(p.copy(coins=p.coins-price));true}else false},onCare={i->save(WorldRules.care(p,i));onSound(PixubiSound.HAPPY)})
                 OutlinedButton(onClick={page="home"},modifier=Modifier.fillMaxWidth()){Text("← До основної бази")}
             }else if(page=="home"){
                 if(!guideProgress.finished&&!guideProgress.dismissed)Card(Modifier.fillMaxWidth()){
