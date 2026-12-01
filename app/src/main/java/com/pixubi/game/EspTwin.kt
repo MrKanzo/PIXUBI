@@ -125,6 +125,7 @@ private class TwinPainter(private val c:NativeCanvas){
     var event by remember{mutableIntStateOf(0)}
     var clock by remember{mutableLongStateOf(SystemClock.elapsedRealtime())}
     var speech by remember{mutableStateOf<String?>(null)}
+    var auto by remember{mutableStateOf(true)}
     val free=p.mode==WorldMode.AWAKE&&p.mission==null
     val active=if(p.mode!=WorldMode.AWAKE)RobotAction.SLEEP else p.mission?.task?.action?:chosen?:RobotAction.IDLE
     val emotion=if(!free&&p.mode!=WorldMode.AWAKE)RobotFace.SLEEP else expression?:if(p.mood<25)RobotFace.SAD else if(p.mood>75)RobotFace.HAPPY else RobotFace.NEUTRAL
@@ -132,6 +133,16 @@ private class TwinPainter(private val c:NativeCanvas){
     LaunchedEffect(foreground){if(foreground)while(true){clock=SystemClock.elapsedRealtime();delay(50)}}
     LaunchedEffect(free){if(!free){chosen=null;expression=null;speech=null}}
     LaunchedEffect(event){if(event!=0){delay(4000);chosen=null;expression=null;speech=null}}
+    LaunchedEffect(foreground,free,auto){
+        if(foreground&&free&&auto)while(true){
+            delay(14000)
+            if(chosen==null&&expression==null){
+                val options=listOf(RobotAction.WAVE to "Є хто живий?",RobotAction.JUMP to "Гравітація? Не сьогодні!",RobotAction.SCAN to "Сканую твою кімнату... жартую.",RobotAction.DRONE_SWARM to "Викликаю мікропідкріплення.",RobotAction.HOVER to "Ноги? А навіщо?",RobotAction.HACK to "Завантажую гарний настрій.",RobotAction.ENERGY_SHIELD to "Режим: не чіпати.",RobotAction.TELEPORT to "Пікселі розбіглися!")
+                val pick=options.random()
+                chosen=pick.first;expression=RobotFace.HAPPY;speech=pick.second;event++
+            }
+        }
+    }
     val roam=active==RobotAction.WALK||active==RobotAction.RUN||active==RobotAction.NINJA_DASH
     val t=(clock/80%100).toInt()
     val pos=if(roam)(if(t<50)t else 100-t)*2 else 50
@@ -153,6 +164,7 @@ private class TwinPainter(private val c:NativeCanvas){
     if(onCare!=null)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         listOf("Заряд","Ремонт","Синхронізація").forEachIndexed{i,label->OutlinedButton(onClick={onCare(i)},enabled=free){Text(label)}}
     }
+    Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Text("Самостійні приколи",Modifier.weight(1f));Switch(auto,{auto=it})}
     Text("Приколи та анімації")
     RobotAction.entries.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{a->FilterChip(selected=chosen==a,onClick={chosen=a;expression=when(a){RobotAction.ATTACK->RobotFace.ANGRY;RobotAction.SLEEP->RobotFace.SLEEP;RobotAction.SCAN->RobotFace.SURPRISE;else->RobotFace.HAPPY};speech=a.title+"!";event++},enabled=free,label={Text(a.title,maxLines=2)},modifier=Modifier.weight(1f))}}}
     Text("Емоції")
