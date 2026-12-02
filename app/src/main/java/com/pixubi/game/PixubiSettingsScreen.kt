@@ -55,6 +55,7 @@ internal fun PixubiSettingsScreen(
     val version = remember(context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "?"
     }
+    var devMode by remember { mutableStateOf(WorldStorage.devMode(context)) }
     var page by rememberSaveable { mutableStateOf("home") }
     val goBack: () -> Unit = {
         if (page == "home") onBack() else page = "home"
@@ -238,6 +239,7 @@ internal fun PixubiSettingsScreen(
                     else -> {
                         val musicStatus = if (settings.music) "${(settings.musicVolume * 100).toInt()}%" else "вимк."
                         val effectsStatus = if (settings.effects) "${(settings.effectsVolume * 100).toInt()}%" else "вимк."
+                        if(!BuildConfig.PLAY_DISTRIBUTION) SettingsSwitch("Режим розробника", "Окреме тестове збереження · ресурси та форми", devMode, { devMode=it;WorldStorage.setDevMode(context,it) })
                         SettingsMenuRow("♫", "Звук і музика", "Музика: $musicStatus · Ефекти: $effectsStatus") { page = "sound" }
                         SettingsMenuRow("◈", "Саундтреки", "Середовище: ${(previewSeries ?: currentSeries).title}") { page = "tracks" }
                         SettingsMenuRow("🔔", "Сповіщення",
