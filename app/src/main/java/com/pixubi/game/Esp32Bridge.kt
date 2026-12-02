@@ -98,7 +98,9 @@ internal class Esp32Bridge(context:Context){
         private set
     var colorFramesSupported by mutableStateOf(false)
         private set
-    private var latestFrame:ByteArray?=null
+    @Volatile private var animationPack:List<ByteArray>?=null
+    fun updateAnimationPack(pack:List<ByteArray>){animationPack=pack}
+    @Volatile private var latestFrame:ByteArray?=null
     fun updateFrame(frame:ByteArray){latestFrame=frame}
     fun clearFrame(){latestFrame=null}
     // 0 normal, 1 shake, 2 recovery. Read from ESP32, never echoed back as a sensor command.
@@ -164,6 +166,8 @@ internal class Esp32Bridge(context:Context){
         var frames=false
         var twin=false
         var color=false
+        var cache=false
+        var savedPack:List<ByteArray>?=null
         var vibrationSupported:Boolean?=null
         var lastSent:ByteArray?=null
         fun close(){runCatching{socket?.close()};socket=null;frames=false;twin=false;color=false;vibrationSupported=null;lastSent=null}
@@ -201,6 +205,8 @@ internal class Esp32Bridge(context:Context){
             if(session.command("HELLO|"+key)!="PIXUBI/2"){session.close();return Exchange("Невірний пароль або прошивка Bridge 2")}
             val caps=session.command("CAPS");session.frames=caps=="FRAMES/1";session.twin=caps=="STATE/2"
             session.color=session.frames&&session.command("DISPLAY")=="COLOR/1"
+            session.cache=session.color&&session.command("CACHECAP")=="CACHE/1"
+            session.savedPack=null
         }
         val vibration=if(session.vibrationSupported!=false){
             val value=vibrationFrom(session.command("VIBRATION"))
@@ -211,6 +217,17 @@ internal class Esp32Bridge(context:Context){
         val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")+(if(session.twin)listOf("weather","temp","night","season","accent","gear","outfit") else emptyList())
         val frame="SYNC|"+order.joinToString("|"){data[it].orEmpty().replace('|',' ').replace('\n',' ').replace('\r',' ')}
         if(session.command(frame)!="OK")throw IOException("Sync failed")
+        val pack=animationPack
+        if(vibration==0&&session.cache&&pack!=null&&pack!==session.savedPack){
+            if(session.command("CACHEBEGIN")!="OK")throw IOException("Cache begin")
+            for((slot,bytes) in pack.withIndex()){
+                for(i in 0..15)if(session.command("CF|"+i+"|"+OledFrameCodec.hex(bytes,i*192,(i+1)*192))!="OK")throw IOException("Cache frame")
+                if(session.command("CACHESLOT|"+slot)!="OK")throw IOException("Cache slot")
+            }
+            if(session.command("CACHECOMMIT")!="OK")throw IOException("Cache commit")
+            session.savedPack=pack
+            session.lastSent=null
+        }
         if(vibration==0&&session.color&&image!=null&&image.size==ColorFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
             for(i in 0..15){
                 if(session.command("CF|"+i+"|"+OledFrameCodec.hex(image,i*192,(i+1)*192))!="OK")throw IOException("Color frame failed")

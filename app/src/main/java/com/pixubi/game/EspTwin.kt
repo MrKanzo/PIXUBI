@@ -377,6 +377,32 @@ private class TwinPainter(private val c:NativeCanvas){
     val shownFace=when(vib){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->when{camp=="CAMP_WARM"->RobotFace.HAPPY;camp=="CAMP_LIGHT"->RobotFace.NEUTRAL;shiver->RobotFace.SAD;else->emotion}}
     val campSpeech=when(camp){"CAMP_WALK"->"Піду пошукаю тепло.";"CAMP_LIGHT"->"Зараз розпалю вогник.";"CAMP_WARM"->"Ох, нарешті тепло!";"CAMP_RETURN"->"Повертаюся до патруля.";else->null}
     SideEffect{bridge?.updatePose(p,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,campSpeech?:speech?:ClimateRules.reaction(currentClimate,p.series),nativeAction=if(vib==0&&camp.isNotEmpty())camp else if(active==RobotAction.IDLE&&vib==0)if(shiver)"TWIN_SHIVER" else "TWIN_IDLE" else null)}
+    fun mirrorFrame(a:RobotAction, v:RobotView, time:Long, px:Int, live:Boolean):ByteArray {
+        val bitmap=android.graphics.Bitmap.createBitmap(80,72,android.graphics.Bitmap.Config.ARGB_8888)
+        try {
+            val c=NativeCanvas(bitmap)
+            c.scale(80f/178f,72f/160f);c.translate(-58f,-39f)
+            val painter=TwinPainter(c)
+            painter.room(p.series,currentClimate.night)
+            if(live){painter.weather(currentClimate,time);if(camp.isNotEmpty())painter.campFire(camp=="CAMP_WARM"||camp=="CAMP_RETURN",time)}
+            painter.robot(p.series,p.tier.ordinal,a,if(live)shownFace else RobotFace.NEUTRAL,v,px,time,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,if(live)vib else 0,live&&shiver,if(live)camp else "",currentClimate.cold,currentClimate.hot)
+            val pixels=IntArray(80*72);bitmap.getPixels(pixels,0,80,0,0,80,72)
+            return ColorFrameCodec.pack(pixels)
+        } finally {bitmap.recycle()}
+    }
+    LaunchedEffect(bridge,p.series,p.tier,outfit,TwinWardrobe.accent(p),TwinWardrobe.gear(p),currentClimate.night,bridge?.colorFramesSupported){
+        if(bridge?.colorFramesSupported==true){
+            bridge.updateAnimationPack(listOf(
+                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,0L,112,false),
+                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,180L,148,false),
+                mirrorFrame(RobotAction.WALK,RobotView.LEFT,360L,148,false),
+                mirrorFrame(RobotAction.WALK,RobotView.LEFT,540L,112,false)))
+        }
+    }
+    if(bridge?.colorFramesSupported==true && foreground){
+        val tick=clock/350
+        LaunchedEffect(tick,bridge){bridge.updateFrame(mirrorFrame(if(vib==0)shownAction else RobotAction.IDLE,if(vib==0)view else RobotView.FRONT,clock,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,true))}
+    }
     DisposableEffect(bridge){onDispose{bridge?.clearPose()}}
     Text("ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
     Text(p.name+" · "+p.tier.title+" · рівень "+p.level)

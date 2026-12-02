@@ -79,6 +79,18 @@ uint8_t liveFrame[768],pendingFrame[768];
 bool frameReady=false;
 constexpr int COLOR_W=80,COLOR_H=72,COLOR_SIZE=3072,COLOR_PART=192;
 uint8_t colorFrame[COLOR_SIZE],colorPending[COLOR_SIZE];
+uint8_t* cachedPack=null;
+uint8_t* stagingPack=null;
+uint8_t cacheMask=0;
+bool cacheReady=false;
+void loadPack(){
+  if(PIXUBI_USE_OLED)return;
+  cachedPack=(uint8_t*)malloc(COLOR_SIZE*4);
+  if(!cachedPack)return;
+  Preferences p;if(p.begin("pixubi-cache",true)){
+    cacheReady=p.getBytesLength("frames")==COLOR_SIZE*4 && p.getBytes("frames",cachedPack,COLOR_SIZE*4)==COLOR_SIZE*4;p.end();
+  }
+}
 uint16_t colorParts=0;
 bool colorReady=false;
 const char* displayCaps(){return PIXUBI_USE_OLED?"OLED/1":"COLOR/1";}
@@ -120,6 +132,24 @@ void handleBtFrame(const String& frame){
   if(frame=="PING"){bt.println("OK");return;}
   if(frame=="CAPS"){bt.println("FRAMES/1");return;}
   if(frame=="DISPLAY"){bt.println(displayCaps());return;}
+  if(frame=="CACHECAP"){bt.println(!PIXUBI_USE_OLED&&cachedPack?"CACHE/1":"BAD");return;}
+  if(frame=="CACHEBEGIN"){
+    if(!cachedPack){bt.println("BAD");return;}
+    if(!stagingPack)stagingPack=(uint8_t*)malloc(COLOR_SIZE*4);
+    cacheMask=0;bt.println(stagingPack?"OK":"BAD");return;
+  }
+  if(frame.startsWith("CACHESLOT|")){
+    int slot=frame.substring(10).toInt();
+    if(!stagingPack||slot<0||slot>3||!colorReady){bt.println("BAD");return;}
+    memcpy(stagingPack+slot*COLOR_SIZE,colorFrame,COLOR_SIZE);cacheMask|=1<<slot;bt.println("OK");return;
+  }
+  if(frame=="CACHECOMMIT"){
+    if(!stagingPack||cacheMask!=15){bt.println("BAD");return;}
+    bool ok=cacheReady&&memcmp(cachedPack,stagingPack,COLOR_SIZE*4)==0;
+    if(!ok){Preferences p;if(p.begin("pixubi-cache",false)){ok=p.putBytes("frames",stagingPack,COLOR_SIZE*4)==COLOR_SIZE*4;p.end();}}
+    if(ok){memcpy(cachedPack,stagingPack,COLOR_SIZE*4);cacheReady=true;}
+    free(stagingPack);stagingPack=nullptr;cacheMask=0;bt.println(ok?"OK":"BAD");return;
+  }
   if(frame=="CLEARCOLOR"){colorReady=false;colorParts=0;frameReady=false;bt.println("OK");return;}
   if(frame.startsWith("CF|")){
     if(PIXUBI_USE_OLED){bt.println("BAD");return;}
@@ -165,7 +195,8 @@ void pollBluetooth(){
   if(!btReady)return;
   bool connected=bt.hasClient();
   if(!connected){
-    btAuthenticated=false;btFrame="";btDiscard=false;btWasConnected=false;return;
+    btAuthenticated=false;btFrame="";btDiscard=false;btWasConnected=false;
+    if(stagingPack){free(stagingPack);stagingPack=nullptr;cacheMask=0;}return;
   }
   if(!btWasConnected){btAuthenticated=false;btFrame="";btDiscard=false;btWasConnected=true;}
   for(int n=0;n<256&&bt.available();n++){
@@ -378,7 +409,10 @@ void render(){
     drawBar(40,"HP",hp,GREEN);drawBar(79,"BAT",energy,YELLOW);drawBar(118,"MOOD",mood,CYAN);
     ttext(8,164,"LV "+String(level),1,WHITE);
     if(!online&&action!="SLEEP")action="IDLE";
-    if(online&&colorReady){
+    if((!online||!colorReady)&&cacheReady){
+      memcpy(colorFrame,cachedPack+((millis()/420)%4)*COLOR_SIZE,COLOR_SIZE);
+    }
+    if((online&&colorReady)||cacheReady){
       for(int i=1;i<16;i++)palette[16+i]=(uint16_t(colorFrame[2*i])<<8)|colorFrame[2*i+1];
       for(int dy=0;dy<160;dy++){
         int sy=dy*COLOR_H/160;
@@ -426,6 +460,7 @@ void setup(){
   prefs.begin("pixubi-bridge",false);password=prefs.getString("ap_pass","");
   if(password.length()<8){char key[13];snprintf(key,sizeof(key),"%08lx%04lx",(unsigned long)esp_random(),(unsigned long)(esp_random()&0xffff));password=key;prefs.putString("ap_pass",password);}
   prefs.end();
+  loadPack();
   WiFi.mode(WIFI_AP);delay(100);
   IPAddress ip(192,168,4,1);WiFi.softAPConfig(ip,ip,IPAddress(255,255,255,0));
   bool ok=WiFi.softAP("PIXUBI-Connect",password.c_str(),6,false,2);
