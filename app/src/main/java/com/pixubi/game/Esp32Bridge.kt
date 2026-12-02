@@ -150,10 +150,11 @@ internal class Esp32Bridge(context:Context){
                 val result=withContext(Dispatchers.IO){
                     try{
                         if(mode=="bluetooth")bluetoothExchange(session,address,key,data,image) else exchange(wifiSession,data,image)
-                    }catch(e:CancellationException){throw e}catch(_:Exception){
+                    }catch(e:CancellationException){throw e}catch(e:Exception){
+                        val stage=session.stage
                         session.close()
                         wifiSession.reset()
-                        Exchange(if(mode=="bluetooth")"Немає Bluetooth-зв'язку · перевір сполучення та пароль"
+                        Exchange(if(mode=="bluetooth")"Немає Bluetooth-зв'язку · "+stage+" · "+(e.message?.take(100)?:e.javaClass.simpleName)
                         else "Немає зв'язку · перевір Wi-Fi та прошивку")
                     }
                 }
@@ -164,6 +165,7 @@ internal class Esp32Bridge(context:Context){
     }
     private class BluetoothSession{
         var socket:BluetoothSocket?=null
+        var stage="RFCOMM"
         var frames=false
         var twin=false
         var color=false
@@ -176,12 +178,13 @@ internal class Esp32Bridge(context:Context){
         var lastSent:ByteArray?=null
         fun close(){runCatching{socket?.close()};socket=null;frames=false;twin=false;color=false;vibrationSupported=null;lastSent=null}
         fun command(line:String):String{
+            stage=line.substringBefore('|')
             val s=socket?:throw IOException("No socket")
             s.outputStream.write((line+"\n").toByteArray(Charsets.UTF_8))
             s.outputStream.flush()
             val input=s.inputStream
             val result=StringBuilder()
-            val end=SystemClock.elapsedRealtime()+2000
+            val end=SystemClock.elapsedRealtime()+5000
             while(SystemClock.elapsedRealtime()<end){
                 if(input.available()==0){Thread.sleep(15);continue}
                 val c=input.read()
@@ -203,9 +206,17 @@ internal class Esp32Bridge(context:Context){
         if(session.socket==null){
             val device=a.bondedDevices.firstOrNull{it.address==address}?:return Exchange("Спочатку сполучи PIXUBI-BT в Android")
             stopSearch()
-            val s=device.createRfcommSocketToServiceRecord(UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"))
-            session.socket=s
-            s.connect()
+            val uuid=UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
+            session.stage="RFCOMM secure"
+            val secure=device.createRfcommSocketToServiceRecord(uuid)
+            session.socket=secure
+            try{secure.connect()}catch(e:IOException){
+                session.close()
+                session.stage="RFCOMM fallback"
+                val fallback=device.createInsecureRfcommSocketToServiceRecord(uuid)
+                session.socket=fallback
+                fallback.connect()
+            }
             if(session.command("HELLO|"+key)!="PIXUBI/2"){session.close();return Exchange("Невірний пароль або прошивка Bridge 2")}
             val caps=session.command("CAPS");session.frames=caps=="FRAMES/1";session.twin=caps=="STATE/2"
             session.color=session.frames&&session.command("DISPLAY")=="COLOR/1"
@@ -224,6 +235,8 @@ internal class Esp32Bridge(context:Context){
         val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")+(if(session.twin)listOf("weather","temp","night","season","accent","gear","outfit") else emptyList())
         val frame="SYNC|"+order.joinToString("|"){data[it].orEmpty().replace('|',' ').replace('\n',' ').replace('\r',' ')}
         if(session.command(frame)!="OK")throw IOException("Sync failed")
+        var graphicsWarning=""
+        try{
         if(vibration==0&&session.color&&image!=null&&image.size==ColorFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
             for(i in 0..15){
                 if(session.command("CF|"+i+"|"+OledFrameCodec.hex(image,i*192,(i+1)*192))!="OK")throw IOException("Color frame failed")
@@ -279,7 +292,18 @@ internal class Esp32Bridge(context:Context){
                 session.lastSent=null
             }
         }
-        return Exchange("Підключено Bluetooth · "+(if(session.color) "кольоровий IPS"+(if(session.cache==2&&session.pendingPack!=null)" · кеш ${session.cacheSlot}/8" else if(session.cache==2&&session.savedPack!=null)" · вигляд збережено" else "") else if(session.frames)"живі моделі OLED" else "локальні моделі ESP"),session.frames,vibration,session.color)
+        }catch(e:IOException){
+            // A rejected graphics command must not invalidate a healthy control channel.
+            val stage=session.stage
+            if(e.message=="Timeout"||e.message=="Disconnected")throw e
+            session.lastSent=null
+            session.pendingPack=null
+            session.cacheSlot=0
+            graphicsWarning=" · графіка: "+stage
+            if(stage.startsWith("CACHE")||stage=="AC")session.cache=0
+            if(session.command("PING")!="OK")throw e
+        }
+        return Exchange("Підключено Bluetooth · "+(if(session.color) "кольоровий IPS"+(if(session.cache==2&&session.pendingPack!=null)" · кеш ${session.cacheSlot}/8" else if(session.cache==2&&session.savedPack!=null)" · вигляд збережено" else "") else if(session.frames)"живі моделі OLED" else "локальні моделі ESP")+graphicsWarning,session.frames,vibration,session.color)
     }
     private class WifiSession{
         var frames:Boolean?=null
