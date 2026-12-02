@@ -320,14 +320,14 @@ private class TwinPainter(private val c:NativeCanvas){
     }
 }
 
-@Composable internal fun EspTwinPanel(p:WorldPet,bridge:Esp32Bridge?,onCare:((Int)->Unit)?=null,onPurchase:((Int)->Boolean)?=null,climate:ClimateScene?=null,onDevForm:((RobotSeries,RobotTier)->Unit)?=null){
+@Composable internal fun EspTwinPanel(p:WorldPet,bridge:Esp32Bridge?,onCare:((Int)->Unit)?=null,onPurchase:((Int)->Boolean)?=null,climate:ClimateScene?=null,onDevForm:((RobotSeries,RobotTier)->Unit)?=null,previewOnly:Boolean=false){
     val foreground=LocalPixubiForeground.current
     val context=LocalContext.current
     val localClimate=rememberClimate(foreground&&climate==null)
     val currentClimate=climate?:localClimate
     SideEffect{bridge?.updateClimate(currentClimate)}
     var outfitRevision by remember{mutableIntStateOf(0)}
-    val outfit=remember(p.name,p.series,outfitRevision){TwinWardrobe.worn(context,p)}
+    val outfit=remember(p.name,p.series,outfitRevision,previewOnly){TwinWardrobe.worn(context,p,previewOnly)}
     var shop by remember{mutableStateOf(false)}
     var chosen by remember(p.series){mutableStateOf<RobotAction?>(null)}
     var expression by remember(p.series){mutableStateOf<RobotFace?>(null)}
@@ -335,6 +335,9 @@ private class TwinPainter(private val c:NativeCanvas){
     var clock by remember{mutableLongStateOf(SystemClock.elapsedRealtime())}
     var speech by remember{mutableStateOf<String?>(null)}
     var auto by remember{mutableStateOf(true)}
+    var wirePreview by remember{mutableStateOf(false)}
+    var legacyGeometry by remember{mutableStateOf(false)}
+    var simulatedVib by remember{mutableIntStateOf(0)}
     val effective=(currentClimate.reading?.temperature?.toInt()?:999)+TwinWardrobe.warmth(outfit)
     val cold=effective<=0
     val coldStart=remember(cold,auto,p.series){SystemClock.elapsedRealtime()}
@@ -342,8 +345,9 @@ private class TwinPainter(private val c:NativeCanvas){
     val free=p.mode==WorldMode.AWAKE&&p.mission==null
     val active=if(p.mode!=WorldMode.AWAKE)RobotAction.SLEEP else p.mission?.task?.action?:chosen?:RobotAction.IDLE
     val emotion=if(!free&&p.mode!=WorldMode.AWAKE)RobotFace.SLEEP else expression?:if(currentClimate.hot)RobotFace.SAD else if(p.mood<25)RobotFace.SAD else if(p.mood>75)RobotFace.HAPPY else RobotFace.NEUTRAL
-    val vib=bridge?.vibrationPhase?:0
-    LaunchedEffect(foreground){if(foreground)while(true){clock=SystemClock.elapsedRealtime();delay(50)}}
+    val vib=if(previewOnly)simulatedVib else bridge?.vibrationPhase?:0
+    LaunchedEffect(simulatedVib){if(simulatedVib==1){delay(1600);simulatedVib=2}else if(simulatedVib==2){delay(700);simulatedVib=0}}
+    LaunchedEffect(foreground){if(foreground)while(true){clock=SystemClock.elapsedRealtime();delay(33)}}
     LaunchedEffect(free){if(!free){chosen=null;expression=null;speech=null}}
     LaunchedEffect(event){if(event!=0){delay(4000);chosen=null;expression=null;speech=null}}
     LaunchedEffect(foreground,free,auto,cold){
@@ -377,8 +381,7 @@ private class TwinPainter(private val c:NativeCanvas){
     val shownFace=when(vib){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->when{camp=="CAMP_WARM"->RobotFace.HAPPY;camp=="CAMP_LIGHT"->RobotFace.NEUTRAL;shiver->RobotFace.SAD;else->emotion}}
     val campSpeech=when(camp){"CAMP_WALK"->"Піду пошукаю тепло.";"CAMP_LIGHT"->"Зараз розпалю вогник.";"CAMP_WARM"->"Ох, нарешті тепло!";"CAMP_RETURN"->"Повертаюся до патруля.";else->null}
     SideEffect{bridge?.updatePose(p,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,campSpeech?:speech?:ClimateRules.reaction(currentClimate,p.series),nativeAction=if(vib==0&&camp.isNotEmpty())camp else if(active==RobotAction.IDLE&&vib==0)if(shiver)"TWIN_SHIVER" else "TWIN_IDLE" else null)}
-    fun mirrorFrame(a:RobotAction, v:RobotView, time:Long, px:Int, live:Boolean):ByteArray {
-        val geometry=bridge?.geometrySupported==true
+    fun mirrorFrame(a:RobotAction, v:RobotView, time:Long, px:Int, live:Boolean,geometry:Boolean=bridge?.geometrySupported==true):ByteArray {
         val width=if(geometry)ColorFrameCodec.SCENE_WIDTH else ColorFrameCodec.WIDTH
         val height=if(geometry)ColorFrameCodec.SCENE_HEIGHT else ColorFrameCodec.HEIGHT
         val bitmap=android.graphics.Bitmap.createBitmap(width,height,android.graphics.Bitmap.Config.ARGB_8888)
@@ -414,7 +417,7 @@ private class TwinPainter(private val c:NativeCanvas){
         LaunchedEffect(tick,bridge,bridge.geometrySupported){bridge.updateFrame(mirrorFrame(if(vib==0)shownAction else RobotAction.IDLE,if(vib==0)view else RobotView.FRONT,clock,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,true))}
     }
     DisposableEffect(bridge){onDispose{bridge?.clearPose();bridge?.clearAnimationPack()}}
-    Text("ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
+    Text(if(previewOnly)"DEV · ST7789 240 × 240" else "ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
     Text(p.name+" · "+p.tier.title+" · рівень "+p.level)
     if(onDevForm!=null){
         Text("DEV · Серія та еволюція",style=MaterialTheme.typography.titleMedium)
@@ -426,16 +429,56 @@ private class TwinPainter(private val c:NativeCanvas){
         }
     }
     Text(bridge?.status?:"Віртуальний режим · без пристрою",style=MaterialTheme.typography.bodySmall)
-    Canvas(Modifier.fillMaxWidth().aspectRatio(1f)){
-        val canvas=drawContext.canvas.nativeCanvas
-        canvas.save();canvas.scale(size.width/240f,size.height/240f)
-        val draw=TwinPainter(canvas)
-        run{draw.room(p.series,currentClimate.night);draw.weather(currentClimate,clock);if(camp.isNotEmpty())draw.campFire(camp=="CAMP_WARM"||camp=="CAMP_RETURN",clock);draw.robot(p.series,p.tier.ordinal,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,shiver,camp,currentClimate.cold,currentClimate.hot);draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge?.transport=="bluetooth")"BT" else "WF" else "SIM",currentClimate,vib)}
-        canvas.restore()
+    if(previewOnly){
+        Text("Локальний емулятор · без Bluetooth · прогрес бази не змінюється",style=MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+            Text("Імітація стисненого кадру ESP",Modifier.weight(1f));Switch(wirePreview,{wirePreview=it})
+        }
+        if(wirePreview)Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+            Text("Старий формат 80 × 72",Modifier.weight(1f));Switch(legacyGeometry,{legacyGeometry=it})
+        }
+        OutlinedButton(onClick={simulatedVib=1}){Text("Імітація струшування")}
     }
+    // Actual 240x240 raster target, with nearest-neighbor enlargement on Android.
+    val lcd=remember{android.graphics.Bitmap.createBitmap(240,240,android.graphics.Bitmap.Config.RGB_565)}
+    val lcdCanvas=remember(lcd){NativeCanvas(lcd)}
+    val lcdPaint=remember{Paint().apply{isFilterBitmap=false;isAntiAlias=false}}
+    val wirePixels=remember{IntArray(240*179)}
+    val tick=clock/350
+    val wireFrame=remember(wirePreview,legacyGeometry,tick,p.series,p.tier,p.skin,outfit,shownAction,shownFace,view,vib){
+        if(previewOnly&&wirePreview&&vib==0)mirrorFrame(shownAction,view,clock,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,true,!legacyGeometry) else null
+    }
+    Canvas(Modifier.fillMaxWidth().aspectRatio(1f)){
+        val draw=TwinPainter(lcdCanvas)
+        draw.room(p.series,currentClimate.night)
+        if(vib!=0)draw.vibration(vib,clock)
+        else {
+            if(wireFrame!=null){
+                val sw=if(legacyGeometry)80 else 88;val sh=if(legacyGeometry)72 else 66
+                val dh=if(legacyGeometry)179 else 180
+                val palette=IntArray(16){i->
+                    val rgb=((wireFrame[2*i].toInt() and 255) shl 8) or (wireFrame[2*i+1].toInt() and 255)
+                    android.graphics.Color.rgb(((rgb shr 11) and 31)*255/31,((rgb shr 5) and 63)*255/63,(rgb and 31)*255/31)
+                }
+                for(y in 0 until 179)for(x in 0 until 240){
+                    val sx=x*sw/240;val sy=y*sh/dh
+                    val packed=wireFrame[32+sy*(sw/2)+sx/2].toInt() and 255
+                    wirePixels[y*240+x]=palette[if(sx%2==0)packed shr 4 else packed and 15]
+                }
+                lcd.setPixels(wirePixels,0,240,0,20,240,179)
+            }else{
+                draw.weather(currentClimate,clock)
+                if(camp.isNotEmpty())draw.campFire(camp=="CAMP_WARM"||camp=="CAMP_RETURN",clock)
+                draw.robot(p.series,p.tier.ordinal,shownAction,shownFace,view,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,clock,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,vib,shiver,camp,currentClimate.cold,currentClimate.hot)
+            }
+            draw.hud(p,active,if(bridge?.status?.startsWith("Підключено")==true)if(bridge.transport=="bluetooth")"BT" else "WF" else "SIM",currentClimate,vib)
+        }
+        drawContext.canvas.nativeCanvas.drawBitmap(lcd,null,RectF(0f,0f,size.width,size.height),lcdPaint)
+    }
+    if(previewOnly)Text(if(wirePreview) "Передавання: "+(if(legacyGeometry)"80 × 72" else "88 × 66")+" · 15 кольорів · 3072 байти" else "Полотно: 240 × 240 · RGB565 · без стиснення",style=MaterialTheme.typography.bodySmall)
     ClimateStatus(currentClimate)
     OutlinedButton(onClick={shop=!shop},modifier=Modifier.fillMaxWidth()){Text(if(shop)"Закрити магазин ESP" else "Магазин одягу ESP")}
-    if(shop)TwinShop(p,onPurchase){outfitRevision++}
+    if(shop)TwinShop(p,onPurchase,preview=previewOnly){outfitRevision++}
     Text(campSpeech?:speech?: ClimateRules.reaction(currentClimate,p.series)?: "Спільний прогрес із основним роботиком. Візуальні дії не витрачають ресурсів.",style=MaterialTheme.typography.bodySmall)
     if(onCare!=null)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         listOf("Заряд","Ремонт","Синхронізація").forEachIndexed{i,label->OutlinedButton(onClick={onCare(i)},enabled=free){Text(label)}}

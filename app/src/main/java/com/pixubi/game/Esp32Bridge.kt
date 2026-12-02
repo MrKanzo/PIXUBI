@@ -375,6 +375,7 @@ internal class Esp32Bridge(context:Context){
     var note by remember{mutableStateOf("")}
     var showAll by remember{mutableStateOf(false)}
     var twinOpen by remember{mutableStateOf(false)}
+    var previewOpen by remember{mutableStateOf(false)}
     fun scan(){
         found=emptyList()
         bridge.searchState(true)
@@ -422,6 +423,11 @@ internal class Esp32Bridge(context:Context){
         val pix=devices.filter{it.first.startsWith("PIXUBI",true)}
         if(bridge.transport=="bluetooth"&&bridge.deviceAddress.isBlank()&&pix.size==1)bridge.chooseDevice(pix[0].second)
     }
+    if(previewOpen&&!BuildConfig.PLAY_DISTRIBUTION){
+        OutlinedButton(onClick={previewOpen=false},modifier=Modifier.fillMaxWidth()){Text("← Підключення ESP32")}
+        EspDevPreview()
+        return
+    }
     if(twinOpen){
         OutlinedButton(onClick={twinOpen=false},modifier=Modifier.fillMaxWidth()){Text("← Підключення ESP32")}
         var dev by remember{mutableStateOf(WorldStorage.devMode(context))}
@@ -468,6 +474,7 @@ internal class Esp32Bridge(context:Context){
         return
     }
     OutlinedButton(onClick={bridge.stopSearch();bridge.searchState(false);twinOpen=true},modifier=Modifier.fillMaxWidth()){Text("Відкрити цифрового двійника")}
+    if(!BuildConfig.PLAY_DISTRIBUTION)OutlinedButton(onClick={previewOpen=true},modifier=Modifier.fillMaxWidth()){Text("DEV · Емулятор 240 × 240 / Genesis")}
     Card(Modifier.fillMaxWidth()){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             Row(verticalAlignment=Alignment.CenterVertically){
