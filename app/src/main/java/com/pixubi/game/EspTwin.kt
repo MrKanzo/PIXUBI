@@ -74,6 +74,7 @@ private class TwinPainter(private val c:NativeCanvas){
         c.translate((if(vib==1)if(ms/80%2==0L)-6 else 6 else if(cold)if(ms/110%2==0L)-2 else 2 else 0).toFloat(),0f)
         if(view!=RobotView.FRONT){side(s,rank,a,face,view,x,y,step,wave,ms,gear,outfit);c.restore();return}
         if(rank>=3||s==RobotSeries.VALKYRIE||a=="BIO_FLIGHT")for(e in listOf(-1,1)){tri(x+e*23,y+25,x+e*67,y-25,x+e*57,y+53,16);tri(x+e*30,y+23,x+e*62,y-14,x+e*51,y+42,18)}
+        if(s==RobotSeries.KAGE){line(x+12,y+66,x+48,y-15,20);line(x+13,y+65,x+47,y-15,16);line(x+42,y-5,x+56,y-35,19)}
         if(animal){
             rr(x-55,y+22,110,44,15,20);rr(x-52,y+24,104,36,12,16)
             for(i in 0..3){val l=x-49+i*27;val d=if(i%2==1)step else -step;rr(l,y+53+d,18,29,5,20);rr(l+3,y+54+d,12,23,4,17)}
@@ -87,7 +88,7 @@ private class TwinPainter(private val c:NativeCanvas){
         }
         garments(x,y,s,rank,a,step,wave,cold,sitting,0,gear,outfit)
         if(s==RobotSeries.COMPANION)for(e in listOf(-1,1)){rr(x+e*(w-4)-8,y-29,16,65+rank*5,7,16);rr(x+e*(w-4)-5,y-25,10,56+rank*5,5,17)}
-        if(s==RobotSeries.KAGE){tri(x-w,y+17,x-w-20,y+50,x-w+12,y+32,18);rr(x+31,y+28,6,42,2,20);line(x+34,y+28,x+58,y-21,19)}
+        if(s==RobotSeries.KAGE)tri(x-w,y+17,x-w-20,y+50,x-w+12,y+32,18)
         if(s==RobotSeries.NEXUS){circle(x,y-43,12,18,false);circle(x,y-43,11,18,false);circle(x,y-43,4,19)}
         if(s==RobotSeries.GLITCH){rr(x-w-7,y-25,19,13,2,18);rr(x+w-11,y+8,19,13,2,17)}
         if(s==RobotSeries.VALKYRIE)for(e in listOf(-1,1))tri(x+e*(w-8),y-20,x+e*(w+13),y-46,x+e*(w+4),y+2,17)
@@ -111,6 +112,7 @@ private class TwinPainter(private val c:NativeCanvas){
     private fun side(s:RobotSeries,rank:Int,a:String,f:RobotFace,view:RobotView,x:Int,y:Int,step:Int,wave:Int,ms:Long,gear:Int,outfit:List<Int>){
         val d=if(view==RobotView.RIGHT)1 else -1
         val animal=s==RobotSeries.SYMBIONT||s==RobotSeries.MYCELIA
+        if(s==RobotSeries.KAGE){line(x-d*12,y+66,x-d*29,y-10,20);line(x-d*13,y+65,x-d*29,y-10,16);line(x-d*29,y-10,x-d*38,y-35,19)}
         if(animal){rr(x-44,y+22,88,43,13,16);for(i in 0..3)rr(x-38+i*21,y+53+if(i%2==0)step else -step,15,29,5,17)}
         else{
             for(e in listOf(-1,1)){val l=x+e*(9+step);rr(l-9,y+52,18,34,5,20);rr(l-6,y+54,12,26,4,17);rr(l-9+d*5,y+77,23,9,3,16);rect(l-5+d*5,y+78,14,3,18)}
@@ -118,7 +120,7 @@ private class TwinPainter(private val c:NativeCanvas){
 
         }
         garments(x,y,s,rank,a,step,wave,false,false,d,gear,outfit)
-        if(s==RobotSeries.KAGE){tri(x-d*14,y+18,x-d*(56+wave),y+31,x-d*10,y+35,18);line(x-d*25,y+48,x-d*42,y-22,19)}
+        if(s==RobotSeries.KAGE)tri(x-d*14,y+18,x-d*(56+wave),y+31,x-d*10,y+35,18)
         if(rank>=3||s==RobotSeries.VALKYRIE)tri(x-d*13,y+25,x-d*60,y-19,x-d*49,y+55,17)
         val hx=x+d*8
         rr(hx-31,y-34,62,67,13,20);rr(hx-28,y-31,56,60,11,16);rr(hx-24,y-28,48,12,5,17)
