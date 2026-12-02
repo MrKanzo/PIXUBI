@@ -52,3 +52,5 @@ dependencies {
     implementation("androidx.compose.animation:animation")
     testImplementation("junit:junit:4.13.2")
 }
+
+// Developer sandbox release build.
