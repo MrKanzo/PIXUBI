@@ -17,7 +17,8 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,onSound:(PixubiSound)->Unit,onMusicScene:(MusicScene)->Unit={},esp32:Esp32Bridge?=null){
     val context=LocalContext.current
-    var pet by remember(context){mutableStateOf(WorldStorage.load(context))}
+    val devMode=WorldStorage.devMode(context)
+    var pet by remember(context,devMode){mutableStateOf(WorldStorage.load(context)?.let{if(devMode)WorldStorage.sandbox(it) else it})}
     var page by rememberSaveable{mutableStateOf("home")}
     var returnTo by rememberSaveable{mutableStateOf<String?>(null)}
     var guideProgress by remember(context){mutableStateOf(GuideStore.load(context))}
@@ -35,7 +36,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
     var archiveSeries by remember{mutableStateOf(RobotSeries.CLASSIC)}
     var archiveTier by remember{mutableStateOf(RobotTier.MK1)}
     var profileName by remember{mutableStateOf(WorldProfile.load(context))}
-    fun save(p:WorldPet){val before=pet;WorldStorage.save(context,p);pet=p;onSeries(p.series);if(before!=null&&p.tier!=before.tier){effect(WorldFx.EVOLVE);onSound(PixubiSound.HAPPY)}}
+    fun save(input:WorldPet){val p=if(devMode)WorldStorage.sandbox(input) else input;val before=pet;WorldStorage.save(context,p);pet=p;onSeries(p.series);if(before!=null&&p.tier!=before.tier){effect(WorldFx.EVOLVE);onSound(PixubiSound.HAPPY)}}
     val foreground=LocalPixubiForeground.current
     val climate=rememberClimate(foreground)
     SideEffect{esp32?.updateClimate(climate)}
@@ -195,7 +196,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                 val info=WorldCatalog.info(archiveSeries)
                 Text(info.role,style=MaterialTheme.typography.titleMedium);Text(info.description);Text(info.origin)
                 RobotTier.entries.forEach{tier->
-                    val unlocked=archiveSeries==p.series&&WorldCatalog.unlocked(p,tier)
+                    val unlocked=devMode||(archiveSeries==p.series&&WorldCatalog.unlocked(p,tier))
                     OutlinedButton(onClick={archiveTier=tier},enabled=unlocked||tier==RobotTier.MK1,modifier=Modifier.fillMaxWidth()){
                         Text(tier.title+" · рівень "+tier.requiredLevel+if(unlocked)" ✓" else if(tier==RobotTier.MK1)" · довідник" else " · заблоковано")
                     }
@@ -204,6 +205,7 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                     RobotPreview(RobotView.FRONT,RobotAction.IDLE,RobotFace.NEUTRAL,
                         RobotLoadout(if(archiveSeries==p.series)p.skin.accent else RobotSkin.CYAN.accent,RobotEquipment(),archiveTier,archiveSeries),phase,false,Modifier.fillMaxSize())
                 }
+                if(devMode) OutlinedButton(onClick={save(p.copy(series=archiveSeries,xp=RobotProgress.requiredXp(archiveTier.requiredLevel),wins=if(archiveTier==RobotTier.OMEGA)10 else 0,expeditions=if(archiveTier==RobotTier.OMEGA)10 else 0,equipment=RobotEquipment()));page="home"}){Text("DEV: обрати цю форму")}
                 Text(HabitatCatalog.of(archiveSeries).title)
             }else if(page=="profile"){
                 Text("Профіль оператора",style=MaterialTheme.typography.titleLarge)
