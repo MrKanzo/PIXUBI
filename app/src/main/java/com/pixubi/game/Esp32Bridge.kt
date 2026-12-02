@@ -98,6 +98,8 @@ internal class Esp32Bridge(context:Context){
         private set
     var colorFramesSupported by mutableStateOf(false)
         private set
+    var geometrySupported by mutableStateOf(false)
+        private set
     @Volatile private var animationPack:List<ByteArray>?=null
     fun updateAnimationPack(pack:List<ByteArray>){animationPack=pack}
     fun clearAnimationPack(){animationPack=null}
@@ -107,7 +109,7 @@ internal class Esp32Bridge(context:Context){
     // 0 normal, 1 shake, 2 recovery. Read from ESP32, never echoed back as a sensor command.
     var vibrationPhase by mutableIntStateOf(0)
         private set
-    private data class Exchange(val message:String,val frames:Boolean=false,val vibration:Int=0,val color:Boolean=false)
+    private data class Exchange(val message:String,val frames:Boolean=false,val vibration:Int=0,val color:Boolean=false,val geometry:Boolean=false)
     private fun vibrationFrom(response:String):Int?{
         val fields=response.split('|')
         if(fields.size!=4||fields[0]!="VIB/1"||fields[1].toLongOrNull()==null||fields[2].toLongOrNull()==null)return null
@@ -141,7 +143,7 @@ internal class Esp32Bridge(context:Context){
         val key=pairingKey
         val session=BluetoothSession()
         val wifiSession=WifiSession()
-        framesSupported=false; colorFramesSupported=false
+        framesSupported=false; colorFramesSupported=false;geometrySupported=false;latestFrame=null;animationPack=null
         try{
             while(enabled){
                 if(mode=="bluetooth"&&searching){session.close();delay(400);continue}
@@ -158,10 +160,10 @@ internal class Esp32Bridge(context:Context){
                         else "Немає зв'язку · перевір Wi-Fi та прошивку")
                     }
                 }
-                if(enabled){status=result.message;framesSupported=result.frames;colorFramesSupported=result.color;vibrationPhase=result.vibration}
+                if(enabled){status=result.message;framesSupported=result.frames;colorFramesSupported=result.color;geometrySupported=result.geometry;vibrationPhase=result.vibration}
                 delay(if(result.message.startsWith("Підключено"))if(result.frames)220L else 650L else 2500L)
             }
-        }finally{session.close();framesSupported=false;colorFramesSupported=false;vibrationPhase=0}
+        }finally{session.close();framesSupported=false;colorFramesSupported=false;geometrySupported=false;vibrationPhase=0}
     }
     private class BluetoothSession{
         var socket:BluetoothSocket?=null
@@ -169,6 +171,7 @@ internal class Esp32Bridge(context:Context){
         var frames=false
         var twin=false
         var color=false
+        var geometry=false
         var cache=0
         var savedPack:List<ByteArray>?=null
         var pendingPack:List<ByteArray>?=null
@@ -220,6 +223,7 @@ internal class Esp32Bridge(context:Context){
             if(session.command("HELLO|"+key)!="PIXUBI/2"){session.close();return Exchange("Невірний пароль або прошивка Bridge 2")}
             val caps=session.command("CAPS");session.frames=caps=="FRAMES/1";session.twin=caps=="STATE/2"
             session.color=session.frames&&session.command("DISPLAY")=="COLOR/1"
+            session.geometry=session.color&&session.command("GEOMETRY")=="GEOM/1"
             session.cache=if(session.color)when(session.command("CACHECAP")){"CACHE/2"->2;"CACHE/1"->1;else->0} else 0
             session.savedPack=null
             session.pendingPack=null
@@ -231,29 +235,30 @@ internal class Esp32Bridge(context:Context){
             session.vibrationSupported=value!=null
             value?:0
         }else 0
-        if(data==null)return if(session.command("PING")=="OK")Exchange("Підключено Bluetooth · створи роботика",session.frames,vibration,session.color) else throw IOException("Ping failed")
+        if(data==null)return if(session.command("PING")=="OK")Exchange("Підключено Bluetooth · створи роботика",session.frames,vibration,session.color,session.geometry) else throw IOException("Ping failed")
         val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")+(if(session.twin)listOf("weather","temp","night","season","accent","gear","outfit") else emptyList())
         val frame="SYNC|"+order.joinToString("|"){data[it].orEmpty().replace('|',' ').replace('\n',' ').replace('\r',' ')}
         if(session.command(frame)!="OK")throw IOException("Sync failed")
+        val compatibleImage=image?.takeIf{session.geometry||it.size!=ColorFrameCodec.SIZE||it[ColorFrameCodec.SIZE-4]!=0x50.toByte()}
         var graphicsWarning=""
         try{
-        if(vibration==0&&session.color&&image!=null&&image.size==ColorFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
+        if(vibration==0&&session.color&&compatibleImage!=null&&compatibleImage.size==ColorFrameCodec.SIZE&&!compatibleImage.contentEquals(session.lastSent)){
             for(i in 0..15){
-                if(session.command("CF|"+i+"|"+OledFrameCodec.hex(image,i*192,(i+1)*192))!="OK")throw IOException("Color frame failed")
+                if(session.command("CF|"+i+"|"+OledFrameCodec.hex(compatibleImage,i*192,(i+1)*192))!="OK")throw IOException("Color frame failed")
             }
-            session.lastSent=image
-        }else if(vibration==0&&session.frames&&!session.color&&image!=null&&image.size==OledFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
+            session.lastSent=compatibleImage
+        }else if(vibration==0&&session.frames&&!session.color&&compatibleImage!=null&&compatibleImage.size==OledFrameCodec.SIZE&&!compatibleImage.contentEquals(session.lastSent)){
             for(i in 0..3){
-                if(session.command("FRAME|"+i+"|"+OledFrameCodec.hex(image,i*192,(i+1)*192))!="OK")throw IOException("Frame failed")
+                if(session.command("FRAME|"+i+"|"+OledFrameCodec.hex(compatibleImage,i*192,(i+1)*192))!="OK")throw IOException("Frame failed")
             }
-            session.lastSent=image
-        }else if(session.frames&&image==null&&session.lastSent!=null){
+            session.lastSent=compatibleImage
+        }else if(session.frames&&compatibleImage==null&&session.lastSent!=null){
             if(session.command(if(session.color)"CLEARCOLOR" else "CLEARFRAME")!="OK")throw IOException("Clear failed")
             session.lastSent=null
         }
         // A single cache slot per exchange: live images always have priority.
         val pack=animationPack
-        if(vibration==0&&pack!=null&&pack.size==8&&pack!==session.savedPack){
+        if(vibration==0&&pack!=null&&pack.size==8&&pack!==session.savedPack&&(session.geometry||pack.all{it[ColorFrameCodec.SIZE-4]!=0x50.toByte()})){
             if(session.cache==2){
                 if(pack!==session.pendingPack){
                     val crc=java.util.zip.CRC32()
@@ -303,14 +308,15 @@ internal class Esp32Bridge(context:Context){
             if(stage.startsWith("CACHE")||stage=="AC")session.cache=0
             if(session.command("PING")!="OK")throw e
         }
-        return Exchange("Підключено Bluetooth · "+(if(session.color) "кольоровий IPS"+(if(session.cache==2&&session.pendingPack!=null)" · кеш ${session.cacheSlot}/8" else if(session.cache==2&&session.savedPack!=null)" · вигляд збережено" else "") else if(session.frames)"живі моделі OLED" else "локальні моделі ESP")+graphicsWarning,session.frames,vibration,session.color)
+        return Exchange("Підключено Bluetooth · "+(if(session.color) "кольоровий IPS"+(if(session.cache==2&&session.pendingPack!=null)" · кеш ${session.cacheSlot}/8" else if(session.cache==2&&session.savedPack!=null)" · вигляд збережено" else "") else if(session.frames)"живі моделі OLED" else "локальні моделі ESP")+graphicsWarning,session.frames,vibration,session.color,session.geometry)
     }
     private class WifiSession{
         var frames:Boolean?=null
         var color=false
+        var geometry=false
         var vibrationSupported:Boolean?=null
         var lastSent:ByteArray?=null
-        fun reset(){frames=null;color=false;vibrationSupported=null;lastSent=null}
+        fun reset(){frames=null;color=false;geometry=false;vibrationSupported=null;lastSent=null}
     }
     @Suppress("DEPRECATION")
     private fun exchange(session:WifiSession,data:Map<String,String>?,image:ByteArray?):Exchange{
@@ -332,14 +338,14 @@ internal class Esp32Bridge(context:Context){
             }finally{c.disconnect()}
         }
         if(request("/api/info")!="PIXUBI/1"){session.reset();return Exchange("ESP32 не розпізнано")}
-        if(session.frames==null){session.frames=request("/api/caps")=="FRAMES/1";session.color=session.frames==true&&request("/api/display")=="COLOR/1"}
+        if(session.frames==null){session.frames=request("/api/caps")=="FRAMES/1";session.color=session.frames==true&&request("/api/display")=="COLOR/1";session.geometry=session.color&&request("/api/geometry")=="GEOM/1"}
         val supported=session.frames==true
         val vibration=if(session.vibrationSupported!=false){
             val value=vibrationFrom(request("/api/vibration"))
             session.vibrationSupported=value!=null
             value?:0
         }else 0
-        if(data==null)return Exchange("Підключено · створи роботика",supported,vibration,session.color)
+        if(data==null)return Exchange("Підключено · створи роботика",supported,vibration,session.color,session.geometry)
         val body=data.entries.joinToString("&"){URLEncoder.encode(it.key,"UTF-8")+"="+URLEncoder.encode(it.value,"UTF-8")}
         if(request("/api/sync",body)!="OK")throw IOException("Sync failed")
         if(vibration==0&&session.color&&image!=null&&image.size==ColorFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
@@ -352,7 +358,7 @@ internal class Esp32Bridge(context:Context){
             if(request(if(session.color)"/api/color" else "/api/frame","clear=1")!="OK")throw IOException("Clear failed")
             session.lastSent=null
         }
-        return Exchange("Підключено Wi-Fi · "+(if(session.color)"кольоровий IPS" else if(supported)"живі моделі OLED" else "локальні моделі ESP"),supported,vibration,session.color)
+        return Exchange("Підключено Wi-Fi · "+(if(session.color)"кольоровий IPS" else if(supported)"живі моделі OLED" else "локальні моделі ESP"),supported,vibration,session.color,session.geometry)
     }
     private fun oledText(s:String):String{
         val map=mapOf('а' to "a",'б' to "b",'в' to "v",'г' to "h",'ґ' to "g",'д' to "d",'е' to "e",'є' to "ye",'ж' to "zh",'з' to "z",'и' to "y",'і' to "i",'ї' to "yi",'й' to "y",'к' to "k",'л' to "l",'м' to "m",'н' to "n",'о' to "o",'п' to "p",'р' to "r",'с' to "s",'т' to "t",'у' to "u",'ф' to "f",'х' to "kh",'ц' to "ts",'ч' to "ch",'ш' to "sh",'щ' to "shch",'ь' to "",'ю' to "yu",'я' to "ya")

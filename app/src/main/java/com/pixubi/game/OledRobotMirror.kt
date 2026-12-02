@@ -23,13 +23,14 @@ import kotlin.math.roundToInt
     val layer=rememberGraphicsLayer()
     val latestPosition by rememberUpdatedState(position)
     val color=bridge.colorFramesSupported
-    LaunchedEffect(layer,bridge,color){
+    val geometry=bridge.geometrySupported
+    LaunchedEffect(layer,bridge,color,geometry){
         while(true){
             if(layer.size!=IntSize.Zero){
                 try{
                     val image=layer.toImageBitmap().asAndroidBitmap()
                     val x=latestPosition
-                    val bytes=withContext(Dispatchers.Default){if(color)ColorFrameCodec.fromBitmap(image,x) else OledFrameCodec.fromBitmap(image,x)}
+                    val bytes=withContext(Dispatchers.Default){if(color)ColorFrameCodec.fromBitmap(image,x,geometry) else OledFrameCodec.fromBitmap(image,x)}
                     bridge.updateFrame(bytes)
                 }catch(e:CancellationException){throw e}catch(_:Exception){bridge.clearFrame()}
             }
@@ -96,6 +97,10 @@ internal object ColorFrameCodec {
     const val WIDTH=80
     const val HEIGHT=72
     const val SIZE=3072
+    const val SCENE_WIDTH=88
+    const val SCENE_HEIGHT=66
+    const val SCENE=1
+    const val SPRITE=2
     private fun bucket(c:Int)=((c ushr 20 and 15) shl 8) or ((c ushr 12 and 15) shl 4) or (c ushr 4 and 15)
     private fun rgb565(c:Int):Int {
         val r=(c ushr 8 and 15)*17
@@ -103,7 +108,7 @@ internal object ColorFrameCodec {
         val b=(c and 15)*17
         return ((r ushr 3) shl 11) or ((g ushr 2) shl 5) or (b ushr 3)
     }
-    fun fromBitmap(source:Bitmap,position:Float):ByteArray {
+    fun fromBitmap(source:Bitmap,position:Float,geometry:Boolean=false):ByteArray {
         val target=Bitmap.createBitmap(WIDTH,HEIGHT,Bitmap.Config.ARGB_8888)
         val software=if(source.config==Bitmap.Config.HARDWARE)source.copy(Bitmap.Config.ARGB_8888,false) else source
         try {
@@ -116,14 +121,14 @@ internal object ColorFrameCodec {
             Canvas(target).drawBitmap(src,null,Rect(x,y,x+w,y+h),Paint(Paint.FILTER_BITMAP_FLAG))
             val pixels=IntArray(WIDTH*HEIGHT)
             target.getPixels(pixels,0,WIDTH,0,0,WIDTH,HEIGHT)
-            return pack(pixels)
+            return pack(pixels,kind=if(geometry)SPRITE else 0)
         }finally {
             if(software!=null&&software!==source)software.recycle()
             target.recycle()
         }
     }
-    fun pack(pixels:IntArray):ByteArray {
-        require(pixels.size==WIDTH*HEIGHT)
+    fun pack(pixels:IntArray,kind:Int=0):ByteArray {
+        require(pixels.size==if(kind==SCENE)SCENE_WIDTH*SCENE_HEIGHT else WIDTH*HEIGHT)
         val out=ByteArray(SIZE)
         val histogram=IntArray(4096)
         for(c in pixels)if(c ushr 24>=88)histogram[bucket(c)]++
@@ -150,6 +155,7 @@ internal object ColorFrameCodec {
             val dest=32+i/2
             out[dest]=(out[dest].toInt() or (index shl shift)).toByte()
         }
+        if(kind!=0){out[SIZE-4]=0x50;out[SIZE-3]=0x58;out[SIZE-2]=0x47;out[SIZE-1]=kind.toByte()}
         return out
     }
 }

@@ -229,6 +229,7 @@ void handleBtFrame(const String& frame){
   if(frame=="PING"){bt.println("OK");return;}
   if(frame=="CAPS"){bt.println("FRAMES/1");return;}
   if(frame=="DISPLAY"){bt.println(displayCaps());return;}
+  if(frame=="GEOMETRY"){bt.println(PIXUBI_USE_OLED?"BAD":"GEOM/1");return;}
   if(frame=="CACHECAP"){bt.println(!PIXUBI_USE_OLED&&fsReady?"CACHE/2":"BAD");return;}
   if(frame=="CACHEID"){bt.println(cacheReady?cacheId:"NONE");return;}
   if(frame.startsWith("CACHEBEGIN2|")){bt.println(startCache(frame.substring(12))?"OK":"BAD");return;}
@@ -527,13 +528,19 @@ void renderBand(){
         screen.drawFastHLine(0,159,240,MUTED);
       }
       for(int i=1;i<16;i++)palette[16+i]=(uint16_t(picture[2*i])<<8)|picture[2*i+1];
-      for(int dy=max(0,screen.top-20);dy<min(179,screen.top+BandCanvas::ROWS-20);dy++){
-        int sy=dy*COLOR_H/179;
-        for(int dx=0;dx<240;dx++){
-          int sx=dx*COLOR_W/240;
-          uint8_t b=picture[32+sy*(COLOR_W/2)+sx/2];
+      // Explicit geometry: a whole scene is 88x66 at uniform 240/88 scale;
+      // a separate 80x72 actor must never be stretched into a 240x179 scene.
+      int kind=(picture[COLOR_SIZE-4]==0x50&&picture[COLOR_SIZE-3]==0x58&&picture[COLOR_SIZE-2]==0x47)?picture[COLOR_SIZE-1]:0;
+      int sw=kind==1?88:COLOR_W,sh=kind==1?66:COLOR_H;
+      int dw=kind==2?180:240,dh=kind==2?162:kind==1?180:179;
+      int x0=(240-dw)/2+shift,y0=20+(179-dh)/2;
+      for(int dy=max(max(0,screen.top-y0),20-y0);dy<min(min(dh,screen.top+BandCanvas::ROWS-y0),199-y0);dy++){
+        int sy=dy*sh/dh;
+        for(int dx=0;dx<dw;dx++){
+          int sx=dx*sw/dw;
+          uint8_t b=picture[32+sy*(sw/2)+sx/2];
           uint8_t index=(sx&1)?b&15:b>>4;
-          if(index&&dx+shift>=0&&dx+shift<240)screen.drawPixel(dx+shift,20+dy,16+index);
+          if(index&&dx+x0>=0&&dx+x0<240)screen.drawPixel(dx+x0,y0+dy,16+index);
         }
       }
     }else if(online&&frameReady){
@@ -601,13 +608,14 @@ void setup(){
   Serial.printf("PIXUBI AP: %s | password: %s | IP: %s\n",ok?"OK":"FAIL",password.c_str(),WiFi.softAPIP().toString().c_str());
   bt.enableSSP(false,false);
   btReady=static_cast<bool>(bt.begin("PIXUBI-BT")); // Arduino-ESP32 3.x and 4.x
-  Serial.printf("PIXUBI Bridge 2.6.1 Bluetooth: %s\n",btReady?"OK":"FAIL");
+  Serial.printf("PIXUBI Bridge 2.6.4 Geometry Bluetooth: %s\n",btReady?"OK":"FAIL");
   server.on("/api/info",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI/1");});
   server.on("/api/sync",HTTP_POST,syncState);
   server.on("/api/vibration",HTTP_GET,[]{server.send(200,"text/plain",vibrationStatus());});
   server.on("/api/caps",HTTP_GET,[]{server.send(200,"text/plain","FRAMES/1");});
   server.on("/api/frame",HTTP_POST,httpFrame);
   server.on("/api/display",HTTP_GET,[]{server.send(200,"text/plain",displayCaps());});
+  server.on("/api/geometry",HTTP_GET,[]{server.send(200,"text/plain",PIXUBI_USE_OLED?"BAD":"GEOM/1");});
   server.on("/api/color",HTTP_POST,httpColor);
   server.on("/",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI Bridge 2. Wi-Fi or Bluetooth.");});
   server.begin();bootAt=millis();render();

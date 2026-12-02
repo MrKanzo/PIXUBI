@@ -378,20 +378,25 @@ private class TwinPainter(private val c:NativeCanvas){
     val campSpeech=when(camp){"CAMP_WALK"->"Піду пошукаю тепло.";"CAMP_LIGHT"->"Зараз розпалю вогник.";"CAMP_WARM"->"Ох, нарешті тепло!";"CAMP_RETURN"->"Повертаюся до патруля.";else->null}
     SideEffect{bridge?.updatePose(p,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,campSpeech?:speech?:ClimateRules.reaction(currentClimate,p.series),nativeAction=if(vib==0&&camp.isNotEmpty())camp else if(active==RobotAction.IDLE&&vib==0)if(shiver)"TWIN_SHIVER" else "TWIN_IDLE" else null)}
     fun mirrorFrame(a:RobotAction, v:RobotView, time:Long, px:Int, live:Boolean):ByteArray {
-        val bitmap=android.graphics.Bitmap.createBitmap(80,72,android.graphics.Bitmap.Config.ARGB_8888)
+        val geometry=bridge?.geometrySupported==true
+        val width=if(geometry)ColorFrameCodec.SCENE_WIDTH else ColorFrameCodec.WIDTH
+        val height=if(geometry)ColorFrameCodec.SCENE_HEIGHT else ColorFrameCodec.HEIGHT
+        val bitmap=android.graphics.Bitmap.createBitmap(width,height,android.graphics.Bitmap.Config.ARGB_8888)
         try {
             val c=NativeCanvas(bitmap)
-            c.scale(80f/240f,72f/179f);c.translate(0f,-20f)
+            val scale=width/240f
+            c.scale(scale,if(geometry)scale else height/179f);c.translate(0f,-20f)
+            c.clipRect(0f,20f,240f,199f)
             val painter=TwinPainter(c)
             painter.room(p.series,currentClimate.night)
             if(!live)bitmap.eraseColor(android.graphics.Color.TRANSPARENT)
             if(live){painter.weather(currentClimate,time);if(camp.isNotEmpty())painter.campFire(camp=="CAMP_WARM"||camp=="CAMP_RETURN",time)}
             painter.robot(p.series,p.tier.ordinal,a,if(live)shownFace else RobotFace.NEUTRAL,v,px,time,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,if(live)vib else 0,live&&shiver,if(live)camp else "",currentClimate.cold,currentClimate.hot)
-            val pixels=IntArray(80*72);bitmap.getPixels(pixels,0,80,0,0,80,72)
-            return ColorFrameCodec.pack(pixels)
+            val pixels=IntArray(width*height);bitmap.getPixels(pixels,0,width,0,0,width,height)
+            return ColorFrameCodec.pack(pixels,kind=if(geometry)ColorFrameCodec.SCENE else 0)
         } finally {bitmap.recycle()}
     }
-    LaunchedEffect(bridge,p.name,p.series,p.tier,outfit,TwinWardrobe.accent(p),TwinWardrobe.gear(p),currentClimate.night,bridge?.colorFramesSupported){
+    LaunchedEffect(bridge,p.name,p.series,p.tier,outfit,TwinWardrobe.accent(p),TwinWardrobe.gear(p),currentClimate.night,bridge?.colorFramesSupported,bridge?.geometrySupported){
         if(bridge?.colorFramesSupported==true){
             bridge.updateAnimationPack(listOf(
                 mirrorFrame(RobotAction.WALK,RobotView.RIGHT,200L,120,false),
@@ -406,7 +411,7 @@ private class TwinPainter(private val c:NativeCanvas){
     }
     if(bridge?.colorFramesSupported==true && foreground){
         val tick=clock/350
-        LaunchedEffect(tick,bridge){bridge.updateFrame(mirrorFrame(if(vib==0)shownAction else RobotAction.IDLE,if(vib==0)view else RobotView.FRONT,clock,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,true))}
+        LaunchedEffect(tick,bridge,bridge.geometrySupported){bridge.updateFrame(mirrorFrame(if(vib==0)shownAction else RobotAction.IDLE,if(vib==0)view else RobotView.FRONT,clock,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,true))}
     }
     DisposableEffect(bridge){onDispose{bridge?.clearPose();bridge?.clearAnimationPack()}}
     Text("ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
