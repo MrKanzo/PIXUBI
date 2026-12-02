@@ -85,6 +85,7 @@ private class TwinPainter(private val c:NativeCanvas){
             val torso=if(s==RobotSeries.KAGE)23+rank*2 else 31+rank*2;rr(x-torso,y+24,torso*2,43,12,20);rr(x-torso+3,y+25,torso*2-6,36,10,16);rr(x-torso+7,y+27,torso*2-14,16,6,17);circle(x,y+43,12,20);circle(x,y+43,8,18);circle(x-2,y+40,3,19)
             for(e in listOf(-1,1)){val l=x+e*(42+rank*2);val ay=y+28+if(a=="WAVE"&&e==1)-32+wave*2 else e*step;if(cold||sitting){line(l,ay+5,x+e*22,y+42,17);rr(l-7,ay,14,19,5,20);rr(l-5,ay+2,10,15,4,17);rr(x+e*20-8,y+40,16,12,4,17)}else{rr(l-9,ay,18,34,7,20);rr(l-6,ay+2,12,25,5,17);rr(l-8,ay+25,16,10,4,16)}}
         }
+        garments(x,y,s,rank,a,step,wave,cold,sitting,0,gear,outfit)
         if(s==RobotSeries.COMPANION)for(e in listOf(-1,1)){rr(x+e*(w-4)-8,y-29,16,65+rank*5,7,16);rr(x+e*(w-4)-5,y-25,10,56+rank*5,5,17)}
         if(s==RobotSeries.KAGE){tri(x-w,y+17,x-w-20,y+50,x-w+12,y+32,18);rr(x+39,y+27,7,46,2,20);line(x+42,y+28,x+66,y-21,19)}
         if(s==RobotSeries.NEXUS){circle(x,y-43,12,18,false);circle(x,y-43,11,18,false);circle(x,y-43,4,19)}
@@ -116,6 +117,7 @@ private class TwinPainter(private val c:NativeCanvas){
             rr(x-21,y+23,42,44,9,20);rr(x-18,y+25,36,37,8,16);rr(x-14,y+26,28,13,4,17)
             rr(x-9-step,y+27,18,34,6,20);rr(x-6-step,y+29,12,24,4,17)
         }
+        garments(x,y,s,rank,a,step,wave,false,false,d,gear,outfit)
         if(s==RobotSeries.KAGE){tri(x-d*14,y+18,x-d*(56+wave),y+31,x-d*10,y+35,18);line(x-d*25,y+48,x-d*42,y-22,19)}
         if(rank>=3||s==RobotSeries.VALKYRIE)tri(x-d*13,y+25,x-d*60,y-19,x-d*49,y+55,17)
         val hx=x+d*8
@@ -140,15 +142,103 @@ private class TwinPainter(private val c:NativeCanvas){
             when(hat){1->{rr(x-w,y-43,w*2,15,5,k);rect(x-6,y-32,w+18,5,k)};2->rr(x-w,y-48,w*2,19,9,k);4->{rect(x-w+7,y-39,w*2-14,10,k);for(e in -1..1)tri(x+e*20-8,y-39,x+e*20,y-54,x+e*20+8,y-39,k)};6->{rr(x-w,y-46,w*2,17,8,k);rr(x-w-8,y-34,w*2+16,6,2,k)};else->{rr(x-w,y-42,w*2,12,4,k);rect(x-w,y-31,5,16,k);rect(x+w-5,y-31,5,16,k)}}
         }
         if(mask>0){val k=col(mask);if(mask==3||mask==4){rr(x-29,y+18,58,8,3,k)}else if(d==0){for(e in listOf(-1,1)){val a=x+e*21;line(a-13,y-16,a+13,y-16,k);line(a-13,y+10,a+13,y+10,k);line(a-13,y-16,a-13,y+10,k);line(a+13,y-16,a+13,y+10,k)};line(x-8,y-4,x+8,y-4,k)}else{line(x+d*14-11,y-16,x+d*14+11,y-16,k);line(x+d*14-11,y+10,x+d*14+11,y+10,k)}}
-        if(top>0||g and 2!=0){val k=if(top>0)col(top) else 17;rr(x-19,y+32,8,27,3,k);rr(x+11,y+32,8,27,3,k);line(x-19,y+55,x+19,y+55,k)}
-        if(!animal){if(pants>0)for(e in listOf(-1,1))rr(x+e*15-7,y+if(sitting)53 else 57,14,if(sitting)10 else 18,3,col(pants))
-            if(shoes>0||g and 32!=0)for(e in listOf(-1,1))rr(x+e*17-11,y+if(sitting)63 else 78,22,8,3,if(shoes>0)col(shoes) else 17)}
-        if(animal)for(i in 0..3){val a=x-49+i*27;if(pants>0)rr(a+3,y+55,12,17,3,col(pants));if(shoes>0||g and 32!=0)rr(a,y+75,18,7,2,if(shoes>0)col(shoes) else 17)}
         if(g and 4!=0)rr(x-59,y+30,12,27,3,17)
         if(g and 8!=0)rr(x+47,y+30,12,27,3,17)
         if(g and 16!=0)rr(x-35,y+34,9,23,3,17)
         if(extra>0){val k=col(extra);when(extra){1->rr(x-25,y+27,50,7,3,k);2->rr(x-39,y+33,12,26,4,k);3->{circle(x-w,y-8,7,k);circle(x+w,y-8,7,k)};4->{circle(x+56,y-24,8,k);circle(x+56,y-24,3,19)};5->{tri(x-27,y+35,x-60,y+5,x-52,y+55,k);tri(x+27,y+35,x+60,y+5,x+52,y+55,k)};6->{arc(x,y-49,43,true,k);line(x+40,y-49,x+40,y+40,k)}}}
     }
+
+    // Modular cloth layers share the chassis joint coordinates; IDs remain stable.
+    private fun fabric(id:Int)=when(id){1->16;2->17;3->27;4->16;5->26;6->21;7->25;8->16;9->24;10->27;11->28;12->21;else->16}
+    private fun topBody(x:Int,y:Int,w:Int,h:Int,id:Int,d:Int){
+        val k=fabric(id);val trim=if(id==5||id==9)25 else if(id==6||id==10||id==12)5 else 18
+        rr(x-w-1,y,w*2+2,h,6,20);rr(x-w+1,y+1,w*2-2,h-2,5,k)
+        rr(x-w+3,y+h-6,w*2-6,4,2,20);line(x-w+5,y+h-5,x+w-5,y+h-5,trim)
+        if(id in 7..10){
+            arc(x,y+2,7,false,20)
+            when(id){
+                8->{rr(x-7,y+10,14,12,2,20);rect(x-4,y+12,2,3,trim);rect(x+2,y+12,2,3,trim);rect(x-3,y+18,6,1,trim)}
+                9->for(i in -1..1)line(x-8,y+14+i*4,x+8,y+14+i*4,trim)
+                10->{line(x-w+4,y+5,x-w+10,y+h-8,trim);line(x+w-4,y+5,x+w-10,y+h-8,trim)}
+                else->{rr(x-5,y+10,10,8,2,trim);rect(x-2,y+12,4,3,20)}
+            }
+        }else{
+            if(id==1||id==5||id==12){tri(x-w+3,y+2,x-4,y+11,x-8,y,trim);tri(x+w-3,y+2,x+4,y+11,x+8,y,trim)}
+            else if(id==2){rr(x-w+2,y+1,w*2-4,7,3,25);line(x-w+4,y+9,x+w-4,y+9,20)}
+            else {tri(x-w+4,y+1,x-2,y+9,x-8,y+13,20);tri(x+w-4,y+1,x+2,y+9,x+8,y+13,20)}
+            if(id==4){tri(x-w,y+2,x-w-7,y+h,x-2,y+h-4,k);tri(x+w,y+2,x+w+7,y+h,x+2,y+h-4,k);circle(x,y+8,3,trim)}
+            else if(id==1||id==11){rr(x-10,y+h-17,20,10,3,20);rr(x-8,y+h-16,16,7,2,k);line(x-6,y+h-14,x+6,y+h-14,trim)}
+            else{
+                rect(x-2,y+4,4,h-8,20);line(x,y+6,x,y+h-7,trim);rr(x-2,y+9,4,5,1,25)
+                for(e in listOf(-1,1)){val px=x+e*(w-10);rr(px-6,y+h-17,12,11,2,20);rr(px-5,y+h-16,10,8,1,k);line(px-4,y+h-14,px+4,y+h-14,trim)}
+                if(id==2)for(yy in y+13..y+h-8 step 7){line(x-w+3,yy,x-4,yy,20);line(x+4,yy,x+w-3,yy,20)}
+                if(id==3||id==6||id==12)for(e in listOf(-1,1)){rr(x+e*(w-10)-5,y+6,10,7,2,20);line(x+e*(w-10)-3,y+8,x+e*(w-10)+3,y+8,trim)}
+            }
+        }
+        if(d!=0)line(x-d*(w-4),y+7,x-d*(w-4),y+h-7,20)
+    }
+    private fun sleeve(x:Int,y:Int,w:Int,h:Int,id:Int){
+        if(id==3||id==8||id==4)return
+        val length=if(id==7||id==10) minOf(h,12) else h
+        val k=fabric(id)
+        rr(x-w/2-1,y,w+2,length,4,20);rr(x-w/2+1,y+1,w-2,length-2,3,k)
+        rr(x-w/2,y+length-4,w,3,1,20);line(x-w/2+2,y+length-3,x+w/2-2,y+length-3,18)
+        if(id==2)for(j in 7 until length-4 step 7)line(x-w/2+2,y+j,x+w/2-2,y+j,20)
+        if(id==6||id==10||id==12)line(x-w/2+3,y+3,x-w/2+3,y+length-5,5)
+        if(id==5||id==9)rr(x-w/2+2,y+3,w-4,3,1,25)
+    }
+    private fun trouser(x:Int,y:Int,w:Int,h:Int,id:Int){
+        val k=when(id){1->27;2->26;3->21;4->16;5->24;6->21;7->16;8->27;9->26;10->21;else->16}
+        val trim=if(id==4)25 else if(id==6||id==10)5 else 18
+        rr(x-w/2-1,y,w+2,h,4,20);rr(x-w/2+1,y+1,w-2,h-2,3,k)
+        line(x-w/2+3,y+3,x-w/2+3,y+h-4,trim);rr(x-w/2,y+h-4,w,3,1,20)
+        if(id in listOf(1,3,8)){rr(x-4,y+6,9,minOf(10,h-7),2,20);rect(x-3,y+7,7,3,trim)}
+        if(id in listOf(3,6,10)&&h>15){rr(x-5,y+h-12,10,7,2,20);line(x-3,y+h-10,x+3,y+h-10,trim)}
+        if(id==4&&h>13){line(x-w/2+2,y+8,x+w/2-2,y+8,20);line(x-w/2+2,y+15,x+w/2-2,y+15,20)}
+        if(id==2||id==9)line(x-3,y+3,x+4,y+6,20)
+    }
+    private fun boot(x:Int,y:Int,w:Int,id:Int){
+        val k=when(id){1->25;2->27;3->26;4->16;5->24;6->21;else->17}
+        rr(x-w/2-1,y,w+2,9,3,20);rr(x-w/2+1,y+1,w-2,6,2,k);rect(x-w/2+2,y+6,w-4,2,if(id==6)5 else 20)
+        if(id==4)rect(x-w/2+2,y+1,w-4,2,25) else for(i in -1..1)line(x-3,y+2+i,x+3,y+2+i,18)
+    }
+    private fun garments(x:Int,y:Int,s:RobotSeries,rank:Int,a:String,step:Int,wave:Int,cold:Boolean,sitting:Boolean,d:Int,g:Int,o:List<Int>){
+        val top=o.getOrElse(2){0};val pants=o.getOrElse(3){0};val shoes=o.getOrElse(4){0}
+        val animal=s==RobotSeries.SYMBIONT||s==RobotSeries.MYCELIA
+        if(animal){
+            if(top>0||g and 2!=0)topBody(x,y+29,if(d==0)48 else 38,31,if(top>0)top else 6,d)
+            for(i in 0..3){val l=if(d==0)x-40+i*27 else x-31+i*21;val delta=if(d==0){if(i%2==1)step else -step}else{if(i%2==0)step else -step}
+                if(pants>0)trouser(l,y+54+delta,12,21,pants)
+                if(shoes>0||g and 32!=0)boot(l,y+75+delta,18,shoes)}
+            return
+        }
+        for(e in listOf(-1,1)){
+            val l=if(d==0)x+e*(17+rank*2) else x+e*(9+step)
+            val delta=if(d==0&&!sitting)e*step else 0
+            if(pants>0)trouser(l,y+(if(sitting)53 else 55)+delta,if(sitting)22 else if(d==0)18 else 12,if(sitting)13 else if(pants==7)15 else 23,pants)
+            if(shoes>0||g and 32!=0)boot(l+(if(d==0)0 else d*5),y+(if(sitting)62 else 77)+delta,if(sitting)30 else if(d==0)24 else 21,shoes)
+        }
+        if(top>0||g and 2!=0){
+            val id=if(top>0)top else 6
+            val torso=if(d!=0)19 else if(s==RobotSeries.KAGE)23+rank*2 else 31+rank*2
+            topBody(x,y+25,torso,36,id,d)
+            if(d!=0)sleeve(x-step,y+27,17,27,id)
+            else for(e in listOf(-1,1)){
+                val l=x+e*(42+rank*2);val ay=y+28+if(a=="WAVE"&&e==1)-32+wave*2 else e*step
+                sleeve(l,ay,if(cold||sitting)13 else 18,if(cold||sitting)17 else 27,id)
+            }
+        }
+    }
+    fun wardrobeIcon(slot:TwinSlot,id:Int){
+        colors[16]=0x318B;colors[17]=0x7358;colors[18]=0xA6FF
+        when(slot){
+            TwinSlot.TOP->{topBody(48,20,22,42,id,0);sleeve(16,23,18,30,id);sleeve(80,23,18,30,id)}
+            TwinSlot.PANTS->{rr(23,12,50,10,3,20);rect(26,14,44,5,fabric(id));trouser(34,19,22,if(id==7)24 else 45,id);trouser(62,19,22,if(id==7)24 else 45,id)}
+            TwinSlot.SHOES->{boot(30,37,30,id);boot(66,37,30,id)}
+            else->Unit
+        }
+    }
+
     fun campFire(lit:Boolean,ms:Long){
         for(i in 0..4)rr(188+i*7,188-i%2*3,9,6,2,10)
         line(190,188,224,181,27);line(190,181,224,188,27)
@@ -270,4 +360,16 @@ private class TwinPainter(private val c:NativeCanvas){
     RobotAction.entries.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{a->FilterChip(selected=chosen==a,onClick={chosen=a;expression=when(a){RobotAction.ATTACK->RobotFace.ANGRY;RobotAction.SLEEP->RobotFace.SLEEP;RobotAction.SCAN->RobotFace.SURPRISE;else->RobotFace.HAPPY};speech=a.title+"!";event++},enabled=free,label={Text(a.title,maxLines=2)},modifier=Modifier.weight(1f))}}}
     Text("Емоції")
     RobotFace.entries.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{f->FilterChip(selected=expression==f,onClick={expression=f;event++},enabled=free,label={Text(f.title)},modifier=Modifier.weight(1f))}}}
+}
+
+@Composable internal fun TwinWardrobeIcon(slot:TwinSlot,id:Int,modifier:Modifier=Modifier){
+    Canvas(modifier){
+        val native=drawContext.canvas.nativeCanvas
+        val scale=minOf(size.width/96f,size.height/76f)
+        native.save()
+        native.translate((size.width-96f*scale)/2,(size.height-76f*scale)/2)
+        native.scale(scale,scale)
+        TwinPainter(native).wardrobeIcon(slot,id)
+        native.restore()
+    }
 }
