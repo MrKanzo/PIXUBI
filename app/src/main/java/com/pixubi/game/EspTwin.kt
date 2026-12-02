@@ -381,9 +381,10 @@ private class TwinPainter(private val c:NativeCanvas){
         val bitmap=android.graphics.Bitmap.createBitmap(80,72,android.graphics.Bitmap.Config.ARGB_8888)
         try {
             val c=NativeCanvas(bitmap)
-            c.scale(80f/178f,72f/160f);c.translate(-58f,-39f)
+            c.scale(80f/240f,72f/179f);c.translate(0f,-20f)
             val painter=TwinPainter(c)
             painter.room(p.series,currentClimate.night)
+            if(!live)bitmap.eraseColor(android.graphics.Color.TRANSPARENT)
             if(live){painter.weather(currentClimate,time);if(camp.isNotEmpty())painter.campFire(camp=="CAMP_WARM"||camp=="CAMP_RETURN",time)}
             painter.robot(p.series,p.tier.ordinal,a,if(live)shownFace else RobotFace.NEUTRAL,v,px,time,TwinWardrobe.accent(p),TwinWardrobe.gear(p),outfit,if(live)vib else 0,live&&shiver,if(live)camp else "",currentClimate.cold,currentClimate.hot)
             val pixels=IntArray(80*72);bitmap.getPixels(pixels,0,80,0,0,80,72)
@@ -393,10 +394,10 @@ private class TwinPainter(private val c:NativeCanvas){
     LaunchedEffect(bridge,p.name,p.series,p.tier,outfit,TwinWardrobe.accent(p),TwinWardrobe.gear(p),currentClimate.night,bridge?.colorFramesSupported){
         if(bridge?.colorFramesSupported==true){
             bridge.updateAnimationPack(listOf(
-                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,200L,100,false),
-                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,800L,146,false),
-                mirrorFrame(RobotAction.WALK,RobotView.LEFT,200L,146,false),
-                mirrorFrame(RobotAction.WALK,RobotView.LEFT,800L,100,false),
+                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,200L,120,false),
+                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,800L,120,false),
+                mirrorFrame(RobotAction.WALK,RobotView.LEFT,200L,120,false),
+                mirrorFrame(RobotAction.WALK,RobotView.LEFT,800L,120,false),
                 mirrorFrame(RobotAction.IDLE,RobotView.FRONT,400L,120,false),
                 mirrorFrame(RobotAction.IDLE,RobotView.FRONT,3100L,120,false),
                 mirrorFrame(RobotAction.SLEEP,RobotView.FRONT,400L,120,false),

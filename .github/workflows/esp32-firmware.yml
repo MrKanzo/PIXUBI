@@ -33,5 +33,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: PIXUBI-ESP32-${{ matrix.display }}
-          path: output/*.bin
+          path: |
+            output/*.bin
+            firmware/PIXUBI_Bridge/PIXUBI_Bridge.ino
           if-no-files-found: error

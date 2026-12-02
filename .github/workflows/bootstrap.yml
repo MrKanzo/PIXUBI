@@ -95,7 +95,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG exists; will not overwrite signed APK."
           else
-            gh release create "$TAG" "$RUNNER_TEMP/PIXUBI-release.apk" --title "PIXUBI LAB $TAG" --notes "Stable signed Android PIXUBI release. In-app updates require the same signing certificate." --target "$GITHUB_SHA"
+            gh release create "$TAG" "$RUNNER_TEMP/PIXUBI-release.apk" firmware/PIXUBI_Bridge/PIXUBI_Bridge.ino --title "PIXUBI LAB $TAG" --notes "Stable signed Android PIXUBI release. In-app updates require the same signing certificate." --target "$GITHUB_SHA"
           fi
       - name: Explain unsigned test build
         if: steps.signing.outputs.ready != 'true'

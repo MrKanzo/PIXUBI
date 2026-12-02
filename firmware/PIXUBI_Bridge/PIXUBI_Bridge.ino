@@ -470,10 +470,7 @@ void render(){
     ttext(13,142,"Password:",2,MUTED);ttext(13,166,password,2,YELLOW);
   }else{
     bool online=isOnline();
-    room();ttext(8,9,series+" "+tier,2,seriesInk());
-    ttext(212,13,online?linkType:"OFF",1,online?GREEN:MUTED);
-    drawBar(40,"HP",hp,GREEN);drawBar(79,"BAT",energy,YELLOW);drawBar(118,"MOOD",mood,CYAN);
-    ttext(8,164,"LV "+String(level),1,WHITE);
+    room();
     static bool wasOnline=false;
     static unsigned long offlineAt=0;
     static int cachedSlot=-1;
@@ -482,6 +479,7 @@ void render(){
     if(!online&&wasOnline)offlineAt=millis();
     wasOnline=online;
     const uint8_t* picture=nullptr;
+    int shift=0;bool localSprite=false;
     if(online&&colorReady)picture=colorFrame;
     else if(cacheReady){
       unsigned long t=(millis()-offlineAt)%16000;
@@ -489,17 +487,32 @@ void render(){
       if(drawnId!=cacheId||cachedSlot!=slot){
         if(readCacheFrame(slot,offlineFrame)){cachedSlot=slot;drawnId=cacheId;}else cachedSlot=-1;
       }
-      if(cachedSlot>=0)picture=offlineFrame;
+      if(cachedSlot>=0){
+        picture=offlineFrame;localSprite=true;
+        if(action!="SLEEP"){
+          if(t>=4800&&t<7200)shift=-28+(int)((t-4800)*56/2400);
+          else if(t>=7200&&t<9600)shift=28-(int)((t-7200)*56/2400);
+          else shift=-28;
+        }
+      }
     }else if(colorReady)picture=colorFrame;
     if(picture){
+      // The live frame is the entire TwinPainter habitat; cached frames are transparent actors.
+      screen.fillRect(0,20,240,179,PANEL);
+      if(localSprite){
+        screen.fillRect(0,159,240,40,BG);
+        for(int x=12;x<240;x+=42)screen.drawFastVLine(x,24,135,GRID);
+        for(int y=168;y<199;y+=10)screen.drawFastHLine(0,y,240,GRID);
+        screen.drawFastHLine(0,159,240,MUTED);
+      }
       for(int i=1;i<16;i++)palette[16+i]=(uint16_t(picture[2*i])<<8)|picture[2*i+1];
-      for(int dy=0;dy<160;dy++){
-        int sy=dy*COLOR_H/160;
-        for(int dx=0;dx<178;dx++){
-          int sx=dx*COLOR_W/178;
+      for(int dy=0;dy<179;dy++){
+        int sy=dy*COLOR_H/179;
+        for(int dx=0;dx<240;dx++){
+          int sx=dx*COLOR_W/240;
           uint8_t b=picture[32+sy*(COLOR_W/2)+sx/2];
           uint8_t index=(sx&1)?b&15:b>>4;
-          if(index)screen.drawPixel(58+dx,39+dy,16+index);
+          if(index&&dx+shift>=0&&dx+shift<240)screen.drawPixel(dx+shift,20+dy,16+index);
         }
       }
     }else if(online&&frameReady){
@@ -512,11 +525,26 @@ void render(){
           if(liveFrame[sy*16+sx/8]&(0x80>>(sx&7)))screen.drawPixel(58+dx,83+dy,seriesInk());
         }
       }
-    }else colorRobot(online);
-    ttext(62,207,String("L")+level+" "+(online?action:cacheReady?"LOCAL":"IDLE"),1,WHITE);
-    if(online&&speech.length()){
-      int start=(millis()/350)%max(1,(int)speech.length()-27);
-      ttext(62,220,speech.substring(start,start+28),1,MUTED);
+    }else{
+      String priorAction=action,priorView=view;int priorX=position;
+      if(!online&&action!="SLEEP"){
+        unsigned long t=millis()%12000;
+        action=t<4000?"IDLE":t<10000?"WALK":"WAVE";
+        view=t<4000||t>=10000?"FRONT":t<7000?"RIGHT":"LEFT";
+        position=t<4000?0:t<7000?(t-4000)*100/3000:t<10000?(100-(t-7000)*100/3000):0;
+      }
+      colorRobot(true);action=priorAction;view=priorView;position=priorX;
+    }
+    screen.fillRect(0,0,240,20,PANEL);screen.fillRect(0,199,240,41,PANEL);
+    ttext(6,6,series+" "+tier,1,seriesInk());ttext(174,6,"L"+String(level));ttext(212,6,online?linkType:"OFF",1,online?GREEN:MUTED);
+    String caption=online&&speech.length()?speech:online?action:cacheReady?"LOCAL":"IDLE";
+    int start=(millis()/350)%max(1,(int)caption.length()-37);
+    ttext(6,204,caption.substring(start,start+38),1,MUTED);
+    int values[3]={hp,energy,mood};const char* labels[3]={"HP","BAT","MOOD"};int inks[3]={GREEN,YELLOW,CYAN};
+    for(int i=0;i<3;i++){
+      int x=5+80*i;ttext(x,217,labels[i],1,MUTED);ttext(x+40,217,String(values[i])+"%");
+      screen.fillRoundRect(x,229,69,6,2,GRID);
+      if(values[i]>0)screen.fillRoundRect(x,229,max(2,values[i]*69/100),6,2,inks[i]);
     }
   }
   flushTft();
