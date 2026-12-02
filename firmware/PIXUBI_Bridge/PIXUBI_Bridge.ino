@@ -26,8 +26,33 @@ constexpr int TFT_SCK=18,TFT_MOSI=23,TFT_RST=17,TFT_DC=16;
 #define PIXUBI_TFT_SPI_MODE SPI_MODE3
 #endif
 Adafruit_ST7789 tft(&SPI,-1,TFT_DC,TFT_RST);
-// 57.6 KB indexed framebuffer, instead of a 115.2 KB RGB565 framebuffer.
-GFXcanvas8 screen(240,240);
+// Fixed 7.2 KB band buffer. No large heap allocation before setup().
+class BandCanvas : public Adafruit_GFX {
+public:
+  static constexpr int ROWS=30;
+  uint8_t pixels[240*ROWS];
+  int top=0;
+  BandCanvas():Adafruit_GFX(240,240){}
+  void beginBand(int y){top=y;memset(pixels,0,sizeof(pixels));}
+  void drawPixel(int16_t x,int16_t y,uint16_t c) override {
+    if(x>=0&&x<240&&y>=top&&y<top+ROWS)pixels[(y-top)*240+x]=(uint8_t)c;
+  }
+  void writeFillRect(int16_t x,int16_t y,int16_t w,int16_t h,uint16_t c) override {
+    int l=max(0,(int)x),r=min(240,(int)x+w),a=max(top,(int)y),b=min(top+ROWS,(int)y+h);
+    if(l>=r||a>=b)return;
+    for(int j=a;j<b;j++)memset(pixels+(j-top)*240+l,(uint8_t)c,r-l);
+  }
+  void fillRect(int16_t x,int16_t y,int16_t w,int16_t h,uint16_t c) override {writeFillRect(x,y,w,h,c);}
+  void fillScreen(uint16_t c) override {memset(pixels,(uint8_t)c,sizeof(pixels));}
+  void writeFastHLine(int16_t x,int16_t y,int16_t w,uint16_t c) override {writeFillRect(x,y,w,1,c);}
+  void writeFastVLine(int16_t x,int16_t y,int16_t h,uint16_t c) override {writeFillRect(x,y,1,h,c);}
+  void drawFastHLine(int16_t x,int16_t y,int16_t w,uint16_t c) override {writeFastHLine(x,y,w,c);}
+  void drawFastVLine(int16_t x,int16_t y,int16_t h,uint16_t c) override {writeFastVLine(x,y,h,c);}
+};
+BandCanvas screen;
+unsigned long drawAt=0;
+int drawVibration=0;
+bool drawOnline=false;
 uint16_t scanline[240];
 enum Ink { BG, PANEL, GRID, WHITE, MUTED, CYAN, GREEN, YELLOW, RED, PURPLE, STEEL, DARK };
 uint16_t palette[32]={0x0843,0x1128,0x19AB,0xFFFF,0x8D15,0x47FF,0x4F8D,0xFE65,0xFA68,0xAD7F,0x63B0,0x0000};
@@ -356,11 +381,9 @@ void render(){
 }
 #else
 void flushTft(){
-  uint8_t* pixels=screen.getBuffer();
-  if(!pixels)return;
-  tft.startWrite();tft.setAddrWindow(0,0,240,240);
-  for(int y=0;y<240;y++){
-    for(int x=0;x<240;x++)scanline[x]=palette[pixels[y*240+x]];
+  tft.startWrite();tft.setAddrWindow(0,screen.top,240,BandCanvas::ROWS);
+  for(int y=0;y<BandCanvas::ROWS;y++){
+    for(int x=0;x<240;x++)scanline[x]=palette[screen.pixels[y*240+x]];
     tft.writePixels(scanline,240,true);
   }
   tft.endWrite();
@@ -418,8 +441,8 @@ void colorRobot(bool online){
   uint8_t ink=seriesInk();
   bool sleeping=action=="SLEEP", walking=online&&(action=="WALK"||action=="RUN");
   int x=online?map(position,0,100,105,187):145;
-  int y=94+(sleeping?0:(millis()/330)%3);
-  int step=walking?((millis()/140)%2?5:-5):0;
+  int y=94+(sleeping?0:(drawAt/330)%3);
+  int step=walking?((drawAt/140)%2?5:-5):0;
   bool animal=series=="SYMBIONT"||series=="MYCELIA";
   screen.fillRoundRect(x-43,184,86,6,3,GRID);
   if(animal){
@@ -440,11 +463,11 @@ void colorRobot(bool online){
     if(series=="KAGE")screen.drawLine(x+34,y+61,x+49,y+9,WHITE);
     if(series=="NEXUS")screen.drawCircle(x,y-38,6,ink);
   }
-  robotFace(x,y,(millis()%3100)<140||sleeping,false,ink);
+  robotFace(x,y,(drawAt%3100)<140||sleeping,false,ink);
 }
 void fullVib(int phase){
   screen.fillScreen(BG);uint8_t ink=phase==1?YELLOW:CYAN;
-  int x=120+(phase==1?((millis()/80)%2?6:-6):0);
+  int x=120+(phase==1?((drawAt/80)%2?6:-6):0);
   screen.fillRoundRect(x-99,30,198,180,28,STEEL);
   screen.drawRoundRect(x-99,30,198,180,28,MUTED);
   screen.fillRoundRect(x-88,43,176,154,22,DARK);
@@ -458,31 +481,29 @@ void fullVib(int phase){
   }
   for(int i=0;i<3;i++)screen.drawCircle(x,157,(phase==1?15:8)+i,ink);
 }
-void render(){
-  if(!displayOK)return;
-  int vib=vibrationPhase();
-  if(vib){fullVib(vib);flushTft();return;}
-  if(!synced&&!cacheReady&&millis()-bootAt<18000){
+void renderBand(){
+  if(drawVibration){fullVib(drawVibration);return;}
+  if(!synced&&!cacheReady&&drawAt-bootAt<18000){
     screen.fillScreen(BG);ttext(13,13,"PIXUBI",3,CYAN);
     ttext(13,47,"ST7789 240x240",2,MUTED);
     ttext(13,85,"Wi-Fi: PIXUBI-Connect");
     ttext(13,108,btReady?"BT: PIXUBI-BT":"BT: unavailable");
     ttext(13,142,"Password:",2,MUTED);ttext(13,166,password,2,YELLOW);
   }else{
-    bool online=isOnline();
+    bool online=drawOnline;
     room();
     static bool wasOnline=false;
     static unsigned long offlineAt=0;
     static int cachedSlot=-1;
     static String drawnId="";
     static uint8_t offlineFrame[COLOR_SIZE];
-    if(!online&&wasOnline)offlineAt=millis();
+    if(!online&&wasOnline)offlineAt=drawAt;
     wasOnline=online;
     const uint8_t* picture=nullptr;
     int shift=0;bool localSprite=false;
     if(online&&colorReady)picture=colorFrame;
     else if(cacheReady){
-      unsigned long t=(millis()-offlineAt)%16000;
+      unsigned long t=(drawAt-offlineAt)%16000;
       int slot=action=="SLEEP"?6:t<4800?4+(t%3100<180?1:0):t<7200?(t/400)%2:t<9600?2+(t/400)%2:t<11200?7:t<13600?6:4;
       if(drawnId!=cacheId||cachedSlot!=slot){
         if(readCacheFrame(slot,offlineFrame)){cachedSlot=slot;drawnId=cacheId;}else cachedSlot=-1;
@@ -506,7 +527,7 @@ void render(){
         screen.drawFastHLine(0,159,240,MUTED);
       }
       for(int i=1;i<16;i++)palette[16+i]=(uint16_t(picture[2*i])<<8)|picture[2*i+1];
-      for(int dy=0;dy<179;dy++){
+      for(int dy=max(0,screen.top-20);dy<min(179,screen.top+BandCanvas::ROWS-20);dy++){
         int sy=dy*COLOR_H/179;
         for(int dx=0;dx<240;dx++){
           int sx=dx*COLOR_W/240;
@@ -518,7 +539,7 @@ void render(){
     }else if(online&&frameReady){
       // Existing 128x48 1-bit phone frames, scaled into the TFT scene.
       // Nearest-neighbor sampling preserves the phone silhouette and animation.
-      for(int dy=0;dy<67;dy++){
+      for(int dy=max(0,screen.top-83);dy<min(67,screen.top+BandCanvas::ROWS-83);dy++){
         int sy=dy*48/67;
         for(int dx=0;dx<179;dx++){
           int sx=dx*128/179;
@@ -528,7 +549,7 @@ void render(){
     }else{
       String priorAction=action,priorView=view;int priorX=position;
       if(!online&&action!="SLEEP"){
-        unsigned long t=millis()%12000;
+        unsigned long t=drawAt%12000;
         action=t<4000?"IDLE":t<10000?"WALK":"WAVE";
         view=t<4000||t>=10000?"FRONT":t<7000?"RIGHT":"LEFT";
         position=t<4000?0:t<7000?(t-4000)*100/3000:t<10000?(100-(t-7000)*100/3000):0;
@@ -538,7 +559,7 @@ void render(){
     screen.fillRect(0,0,240,20,PANEL);screen.fillRect(0,199,240,41,PANEL);
     ttext(6,6,series+" "+tier,1,seriesInk());ttext(174,6,"L"+String(level));ttext(212,6,online?linkType:"OFF",1,online?GREEN:MUTED);
     String caption=online&&speech.length()?speech:online?action:cacheReady?"LOCAL":"IDLE";
-    int start=(millis()/350)%max(1,(int)caption.length()-37);
+    int start=(drawAt/350)%max(1,(int)caption.length()-37);
     ttext(6,204,caption.substring(start,start+38),1,MUTED);
     int values[3]={hp,energy,mood};const char* labels[3]={"HP","BAT","MOOD"};int inks[3]={GREEN,YELLOW,CYAN};
     for(int i=0;i<3;i++){
@@ -547,7 +568,14 @@ void render(){
       if(values[i]>0)screen.fillRoundRect(x,229,max(2,values[i]*69/100),6,2,inks[i]);
     }
   }
-  flushTft();
+}
+// Freeze the animation clock and link state for the entire banded redraw.
+void render(){
+  if(!displayOK)return;
+  drawAt=millis();drawVibration=vibrationPhase();drawOnline=isOnline();
+  for(int y=0;y<240;y+=BandCanvas::ROWS){
+    screen.beginBand(y);renderBand();flushTft();
+  }
 }
 #endif
 void setup(){
@@ -560,9 +588,8 @@ void setup(){
   tft.setSPISpeed(20000000);
   tft.setRotation(0);
   tft.fillScreen(ST77XX_BLACK);
-  displayOK=screen.getBuffer()!=nullptr;
-  if(!displayOK){tft.setTextColor(ST77XX_RED);tft.setCursor(8,8);tft.print("Framebuffer allocation failed");}
-  Serial.printf("PIXUBI ST7789 framebuffer: %s\n",displayOK?"OK":"FAIL");
+  displayOK=true; // static band storage, no allocation needed
+  Serial.printf("PIXUBI ST7789 band buffer: %u bytes; heap: %u\n",(unsigned)sizeof(screen.pixels),(unsigned)ESP.getFreeHeap());
 #endif
   prefs.begin("pixubi-bridge",false);password=prefs.getString("ap_pass","");
   if(password.length()<8){char key[13];snprintf(key,sizeof(key),"%08lx%04lx",(unsigned long)esp_random(),(unsigned long)(esp_random()&0xffff));password=key;prefs.putString("ap_pass",password);}
@@ -574,7 +601,7 @@ void setup(){
   Serial.printf("PIXUBI AP: %s | password: %s | IP: %s\n",ok?"OK":"FAIL",password.c_str(),WiFi.softAPIP().toString().c_str());
   bt.enableSSP(false,false);
   btReady=static_cast<bool>(bt.begin("PIXUBI-BT")); // Arduino-ESP32 3.x and 4.x
-  Serial.printf("PIXUBI Bridge 2.6 Bluetooth: %s\n",btReady?"OK":"FAIL");
+  Serial.printf("PIXUBI Bridge 2.6.1 Bluetooth: %s\n",btReady?"OK":"FAIL");
   server.on("/api/info",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI/1");});
   server.on("/api/sync",HTTP_POST,syncState);
   server.on("/api/vibration",HTTP_GET,[]{server.send(200,"text/plain",vibrationStatus());});
