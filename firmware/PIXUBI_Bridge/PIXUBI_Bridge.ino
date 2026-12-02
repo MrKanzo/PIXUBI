@@ -79,8 +79,8 @@ uint8_t liveFrame[768],pendingFrame[768];
 bool frameReady=false;
 constexpr int COLOR_W=80,COLOR_H=72,COLOR_SIZE=3072,COLOR_PART=192;
 uint8_t colorFrame[COLOR_SIZE],colorPending[COLOR_SIZE];
-uint8_t* cachedPack=null;
-uint8_t* stagingPack=null;
+uint8_t* cachedPack=nullptr;
+uint8_t* stagingPack=nullptr;
 uint8_t cacheMask=0;
 bool cacheReady=false;
 void loadPack(){
@@ -396,7 +396,7 @@ void render(){
   if(!displayOK)return;
   int vib=vibrationPhase();
   if(vib){fullVib(vib);flushTft();return;}
-  if(!synced&&millis()-bootAt<18000){
+  if(!synced&&!cacheReady&&millis()-bootAt<18000){
     screen.fillScreen(BG);ttext(13,13,"PIXUBI",3,CYAN);
     ttext(13,47,"ST7789 240x240",2,MUTED);
     ttext(13,85,"Wi-Fi: PIXUBI-Connect");
