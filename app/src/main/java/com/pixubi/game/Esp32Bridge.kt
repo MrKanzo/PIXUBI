@@ -100,6 +100,7 @@ internal class Esp32Bridge(context:Context){
         private set
     @Volatile private var animationPack:List<ByteArray>?=null
     fun updateAnimationPack(pack:List<ByteArray>){animationPack=pack}
+    fun clearAnimationPack(){animationPack=null}
     @Volatile private var latestFrame:ByteArray?=null
     fun updateFrame(frame:ByteArray){latestFrame=frame}
     fun clearFrame(){latestFrame=null}
@@ -166,8 +167,11 @@ internal class Esp32Bridge(context:Context){
         var frames=false
         var twin=false
         var color=false
-        var cache=false
+        var cache=0
         var savedPack:List<ByteArray>?=null
+        var pendingPack:List<ByteArray>?=null
+        var cacheSlot=0
+        var cacheId=""
         var vibrationSupported:Boolean?=null
         var lastSent:ByteArray?=null
         fun close(){runCatching{socket?.close()};socket=null;frames=false;twin=false;color=false;vibrationSupported=null;lastSent=null}
@@ -205,8 +209,11 @@ internal class Esp32Bridge(context:Context){
             if(session.command("HELLO|"+key)!="PIXUBI/2"){session.close();return Exchange("Невірний пароль або прошивка Bridge 2")}
             val caps=session.command("CAPS");session.frames=caps=="FRAMES/1";session.twin=caps=="STATE/2"
             session.color=session.frames&&session.command("DISPLAY")=="COLOR/1"
-            session.cache=session.color&&session.command("CACHECAP")=="CACHE/1"
+            session.cache=if(session.color)when(session.command("CACHECAP")){"CACHE/2"->2;"CACHE/1"->1;else->0} else 0
             session.savedPack=null
+            session.pendingPack=null
+            session.cacheSlot=0
+            session.cacheId=""
         }
         val vibration=if(session.vibrationSupported!=false){
             val value=vibrationFrom(session.command("VIBRATION"))
@@ -217,17 +224,6 @@ internal class Esp32Bridge(context:Context){
         val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")+(if(session.twin)listOf("weather","temp","night","season","accent","gear","outfit") else emptyList())
         val frame="SYNC|"+order.joinToString("|"){data[it].orEmpty().replace('|',' ').replace('\n',' ').replace('\r',' ')}
         if(session.command(frame)!="OK")throw IOException("Sync failed")
-        val pack=animationPack
-        if(vibration==0&&session.cache&&pack!=null&&pack!==session.savedPack){
-            if(session.command("CACHEBEGIN")!="OK")throw IOException("Cache begin")
-            for((slot,bytes) in pack.withIndex()){
-                for(i in 0..15)if(session.command("CF|"+i+"|"+OledFrameCodec.hex(bytes,i*192,(i+1)*192))!="OK")throw IOException("Cache frame")
-                if(session.command("CACHESLOT|"+slot)!="OK")throw IOException("Cache slot")
-            }
-            if(session.command("CACHECOMMIT")!="OK")throw IOException("Cache commit")
-            session.savedPack=pack
-            session.lastSent=null
-        }
         if(vibration==0&&session.color&&image!=null&&image.size==ColorFrameCodec.SIZE&&!image.contentEquals(session.lastSent)){
             for(i in 0..15){
                 if(session.command("CF|"+i+"|"+OledFrameCodec.hex(image,i*192,(i+1)*192))!="OK")throw IOException("Color frame failed")
@@ -242,7 +238,48 @@ internal class Esp32Bridge(context:Context){
             if(session.command(if(session.color)"CLEARCOLOR" else "CLEARFRAME")!="OK")throw IOException("Clear failed")
             session.lastSent=null
         }
-        return Exchange("Підключено Bluetooth · "+(if(session.color)"кольоровий IPS" else if(session.frames)"живі моделі OLED" else "локальні моделі ESP"),session.frames,vibration,session.color)
+        // A single cache slot per exchange: live images always have priority.
+        val pack=animationPack
+        if(vibration==0&&pack!=null&&pack.size==8&&pack!==session.savedPack){
+            if(session.cache==2){
+                if(pack!==session.pendingPack){
+                    val crc=java.util.zip.CRC32()
+                    pack.forEach{crc.update(it)}
+                    val id=crc.value.toString(16).padStart(8,'0')
+                    if(session.command("CACHEID")==id){
+                        session.savedPack=pack
+                        session.pendingPack=null
+                    }else{
+                        if(session.command("CACHEBEGIN2|"+id)!="OK")throw IOException("Cache begin")
+                        session.pendingPack=pack
+                        session.cacheSlot=0
+                        session.cacheId=id
+                    }
+                }
+                if(session.pendingPack===pack){
+                    val bytes=pack[session.cacheSlot]
+                    for(i in 0..15)if(session.command("AC|"+i+"|"+OledFrameCodec.hex(bytes,i*192,(i+1)*192))!="OK")throw IOException("Cache frame")
+                    if(session.command("CACHEADD2|"+session.cacheSlot)!="OK")throw IOException("Cache slot")
+                    session.cacheSlot++
+                    if(session.cacheSlot==8){
+                        if(session.command("CACHECOMMIT2")!="OK")throw IOException("Cache commit")
+                        session.savedPack=pack
+                        session.pendingPack=null
+                    }
+                }
+            }else if(session.cache==1){
+                // Legacy firmware only understands the four walking poses.
+                if(session.command("CACHEBEGIN")!="OK")throw IOException("Cache begin")
+                for((slot,bytes) in pack.take(4).withIndex()){
+                    for(i in 0..15)if(session.command("CF|"+i+"|"+OledFrameCodec.hex(bytes,i*192,(i+1)*192))!="OK")throw IOException("Cache frame")
+                    if(session.command("CACHESLOT|"+slot)!="OK")throw IOException("Cache slot")
+                }
+                if(session.command("CACHECOMMIT")!="OK")throw IOException("Cache commit")
+                session.savedPack=pack
+                session.lastSent=null
+            }
+        }
+        return Exchange("Підключено Bluetooth · "+(if(session.color) "кольоровий IPS"+(if(session.cache==2&&session.pendingPack!=null)" · кеш ${session.cacheSlot}/8" else if(session.cache==2&&session.savedPack!=null)" · вигляд збережено" else "") else if(session.frames)"живі моделі OLED" else "локальні моделі ESP"),session.frames,vibration,session.color)
     }
     private class WifiSession{
         var frames:Boolean?=null

@@ -390,20 +390,24 @@ private class TwinPainter(private val c:NativeCanvas){
             return ColorFrameCodec.pack(pixels)
         } finally {bitmap.recycle()}
     }
-    LaunchedEffect(bridge,p.series,p.tier,outfit,TwinWardrobe.accent(p),TwinWardrobe.gear(p),currentClimate.night,bridge?.colorFramesSupported){
+    LaunchedEffect(bridge,p.name,p.series,p.tier,outfit,TwinWardrobe.accent(p),TwinWardrobe.gear(p),currentClimate.night,bridge?.colorFramesSupported){
         if(bridge?.colorFramesSupported==true){
             bridge.updateAnimationPack(listOf(
-                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,0L,112,false),
-                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,180L,148,false),
-                mirrorFrame(RobotAction.WALK,RobotView.LEFT,360L,148,false),
-                mirrorFrame(RobotAction.WALK,RobotView.LEFT,540L,112,false)))
+                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,200L,100,false),
+                mirrorFrame(RobotAction.WALK,RobotView.RIGHT,800L,146,false),
+                mirrorFrame(RobotAction.WALK,RobotView.LEFT,200L,146,false),
+                mirrorFrame(RobotAction.WALK,RobotView.LEFT,800L,100,false),
+                mirrorFrame(RobotAction.IDLE,RobotView.FRONT,400L,120,false),
+                mirrorFrame(RobotAction.IDLE,RobotView.FRONT,3100L,120,false),
+                mirrorFrame(RobotAction.SLEEP,RobotView.FRONT,400L,120,false),
+                mirrorFrame(RobotAction.WAVE,RobotView.FRONT,500L,120,false)))
         }
     }
     if(bridge?.colorFramesSupported==true && foreground){
         val tick=clock/350
         LaunchedEffect(tick,bridge){bridge.updateFrame(mirrorFrame(if(vib==0)shownAction else RobotAction.IDLE,if(vib==0)view else RobotView.FRONT,clock,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,true))}
     }
-    DisposableEffect(bridge){onDispose{bridge?.clearPose()}}
+    DisposableEffect(bridge){onDispose{bridge?.clearPose();bridge?.clearAnimationPack()}}
     Text("ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
     Text(p.name+" · "+p.tier.title+" · рівень "+p.level)
     Text(bridge?.status?:"Віртуальний режим · без пристрою",style=MaterialTheme.typography.bodySmall)

@@ -15,8 +15,8 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
-        versionCode = 158
-        versionName = "0.99.34"
+        versionCode = 159
+        versionName = "0.99.35"
     }
     // Release uses a permanent package ID. Debug is installed alongside it.
     signingConfigs {

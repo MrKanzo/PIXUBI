@@ -14,6 +14,8 @@
 #include <Adafruit_ST7789.h>
 #endif
 #include <Preferences.h>
+#include <LittleFS.h>
+#include <esp_partition.h>
 #include <esp_system.h>
 
 #if PIXUBI_USE_OLED
@@ -39,6 +41,7 @@ String password, series="CLASSIC",tier="MK1",action="IDLE",face="NEUTRAL",view="
 int level=1,energy=100,hp=100,mood=100,position=50;
 unsigned long lastSync=0,lastFrame=0,bootAt=0;
 bool synced=false,displayOK=false;
+bool isOnline(){return synced&&millis()-lastSync<6000&&(linkType!="BT"||(btAuthenticated&&static_cast<bool>(bt.hasClient())));}
 
 // SW-18010P digital output; CHANGE works with either comparator polarity.
 // ISR catches short pulses even while OLED or Wi-Fi is busy.
@@ -79,17 +82,86 @@ uint8_t liveFrame[768],pendingFrame[768];
 bool frameReady=false;
 constexpr int COLOR_W=80,COLOR_H=72,COLOR_SIZE=3072,COLOR_PART=192;
 uint8_t colorFrame[COLOR_SIZE],colorPending[COLOR_SIZE];
-uint8_t* cachedPack=nullptr;
-uint8_t* stagingPack=nullptr;
-uint8_t cacheMask=0;
-bool cacheReady=false;
+constexpr int PACK_COUNT=8,PACK_BYTES=COLOR_SIZE*PACK_COUNT;
+uint8_t cacheFrame[COLOR_SIZE];
+uint16_t cacheParts=0;
+bool cacheReady=false,fsReady=false,cacheWriting=false;
+int cacheNext=0,activeBank=-1;
+uint32_t cacheCrc=0xffffffffu,cacheGeneration=0;
+String cacheId="",incomingId="";
+const char* bankPath(int bank){return bank==0?"/pixubi0.bin":"/pixubi1.bin";}
+uint32_t crcUpdate(uint32_t crc,const uint8_t* p,size_t n){
+  while(n--){crc^=*p++;for(int i=0;i<8;i++)crc=(crc>>1)^((crc&1)?0xedb88320u:0);}
+  return crc;
+}
+String crcText(uint32_t crc){char buf[9];snprintf(buf,sizeof(buf),"%08lx",(unsigned long)crc);return String(buf);}
+bool validId(const String& id){
+  if(id.length()!=8)return false;
+  for(int i=0;i<8;i++)if(!((id[i]>='0'&&id[i]<='9')||(id[i]>='a'&&id[i]<='f')))return false;
+  return true;
+}
+bool inspectBank(int bank,uint32_t& generation,String& id){
+  File f=LittleFS.open(bankPath(bank),"r");
+  if(!f||f.size()!=12+PACK_BYTES)return false;
+  char name[9]={0};if(f.read((uint8_t*)&generation,4)!=4||f.read((uint8_t*)name,8)!=8)return false;
+  id=String(name);if(!validId(id))return false;
+  uint32_t crc=0xffffffffu;
+  for(int i=0;i<PACK_COUNT;i++){if(f.read(cacheFrame,COLOR_SIZE)!=COLOR_SIZE)return false;crc=crcUpdate(crc,cacheFrame,COLOR_SIZE);}
+  return crcText(crc^0xffffffffu)==id;
+}
 void loadPack(){
   if(PIXUBI_USE_OLED)return;
-  cachedPack=(uint8_t*)malloc(COLOR_SIZE*4);
-  if(!cachedPack)return;
-  Preferences p;if(p.begin("pixubi-cache",true)){
-    cacheReady=p.getBytesLength("frames")==COLOR_SIZE*4 && p.getBytes("frames",cachedPack,COLOR_SIZE*4)==COLOR_SIZE*4;p.end();
+  fsReady=LittleFS.begin(false); // Never auto-format a user's partition.
+  if(!fsReady){
+    // Initialize only a demonstrably erased data partition, never existing files.
+    const esp_partition_t* part=esp_partition_find_first(ESP_PARTITION_TYPE_DATA,ESP_PARTITION_SUBTYPE_DATA_SPIFFS,nullptr);
+    bool erased=part!=nullptr;uint8_t probe[256];
+    if(part)for(size_t offset=0;erased&&offset<part->size;offset+=sizeof(probe)){
+      size_t n=min(sizeof(probe),(size_t)part->size-offset);
+      if(esp_partition_read(part,offset,probe,n)!=ESP_OK){erased=false;break;}
+      for(size_t i=0;i<n;i++)if(probe[i]!=0xff){erased=false;break;}
+    }
+    if(erased)fsReady=LittleFS.begin(true);
+    if(!fsReady){Serial.println("[CACHE] LittleFS unavailable; retained existing partition");return;}
   }
+  uint32_t gen=0;String id;
+  for(int b=0;b<2;b++)if(inspectBank(b,gen,id)&&(!cacheReady||(int32_t)(gen-cacheGeneration)>0)){
+    activeBank=b;cacheGeneration=gen;cacheId=id;cacheReady=true;
+  }
+  Serial.printf("[CACHE] %s\n",cacheReady?cacheId.c_str():"empty");
+}
+void abortCache(){
+  cacheWriting=false;cacheNext=0;cacheParts=0;
+  if(fsReady)LittleFS.remove("/pixubi.tmp");
+}
+bool startCache(const String& id){
+  if(!fsReady||!validId(id))return false;
+  abortCache();
+  File f=LittleFS.open("/pixubi.tmp","w");
+  uint32_t gen=cacheGeneration+1;
+  if(!f||f.write((uint8_t*)&gen,4)!=4||f.write((const uint8_t*)id.c_str(),8)!=8)return false;
+  f.close();incomingId=id;cacheCrc=0xffffffffu;cacheWriting=true;return true;
+}
+bool appendCache(int slot){
+  if(!cacheWriting||slot!=cacheNext||cacheParts!=0xffff)return false;
+  File f=LittleFS.open("/pixubi.tmp","a");
+  if(!f||f.write(cacheFrame,COLOR_SIZE)!=COLOR_SIZE){abortCache();return false;}
+  f.close();cacheCrc=crcUpdate(cacheCrc,cacheFrame,COLOR_SIZE);cacheNext++;cacheParts=0;return true;
+}
+bool finishCache(){
+  if(!cacheWriting||cacheNext!=PACK_COUNT||crcText(cacheCrc^0xffffffffu)!=incomingId){abortCache();return false;}
+  int bank=activeBank==0?1:0;
+  LittleFS.remove(bankPath(bank)); // only remove inactive bank
+  if(!LittleFS.rename("/pixubi.tmp",bankPath(bank))){abortCache();return false;}
+  uint32_t gen;String id;
+  if(!inspectBank(bank,gen,id)){abortCache();return false;}
+  activeBank=bank;cacheGeneration=gen;cacheId=id;cacheReady=true;cacheWriting=false;cacheNext=0;cacheParts=0;
+  Serial.printf("[CACHE] appearance saved: %s\n",cacheId.c_str());return true;
+}
+bool readCacheFrame(int slot,uint8_t* out){
+  if(!cacheReady||slot<0||slot>=PACK_COUNT)return false;
+  File f=LittleFS.open(bankPath(activeBank),"r");
+  return f&&f.seek(12+slot*COLOR_SIZE)&&f.read(out,COLOR_SIZE)==COLOR_SIZE;
 }
 uint16_t colorParts=0;
 bool colorReady=false;
@@ -132,24 +204,18 @@ void handleBtFrame(const String& frame){
   if(frame=="PING"){bt.println("OK");return;}
   if(frame=="CAPS"){bt.println("FRAMES/1");return;}
   if(frame=="DISPLAY"){bt.println(displayCaps());return;}
-  if(frame=="CACHECAP"){bt.println(!PIXUBI_USE_OLED&&cachedPack?"CACHE/1":"BAD");return;}
-  if(frame=="CACHEBEGIN"){
-    if(!cachedPack){bt.println("BAD");return;}
-    if(!stagingPack)stagingPack=(uint8_t*)malloc(COLOR_SIZE*4);
-    cacheMask=0;bt.println(stagingPack?"OK":"BAD");return;
+  if(frame=="CACHECAP"){bt.println(!PIXUBI_USE_OLED&&fsReady?"CACHE/2":"BAD");return;}
+  if(frame=="CACHEID"){bt.println(cacheReady?cacheId:"NONE");return;}
+  if(frame.startsWith("CACHEBEGIN2|")){bt.println(startCache(frame.substring(12))?"OK":"BAD");return;}
+  if(frame.startsWith("AC|")){
+    int end=frame.indexOf('|',3),part=frame.substring(3,end).toInt();
+    if(!cacheWriting||end<4||end>5||part<0||part>=16){bt.println("BAD");return;}
+    if(part==0)cacheParts=0;
+    if(!decodeFrame(frame.substring(end+1),cacheFrame+part*COLOR_PART,COLOR_PART)){cacheParts=0;bt.println("BAD");return;}
+    cacheParts|=uint16_t(1u<<part);bt.println("OK");return;
   }
-  if(frame.startsWith("CACHESLOT|")){
-    int slot=frame.substring(10).toInt();
-    if(!stagingPack||slot<0||slot>3||!colorReady){bt.println("BAD");return;}
-    memcpy(stagingPack+slot*COLOR_SIZE,colorFrame,COLOR_SIZE);cacheMask|=1<<slot;bt.println("OK");return;
-  }
-  if(frame=="CACHECOMMIT"){
-    if(!stagingPack||cacheMask!=15){bt.println("BAD");return;}
-    bool ok=cacheReady&&memcmp(cachedPack,stagingPack,COLOR_SIZE*4)==0;
-    if(!ok){Preferences p;if(p.begin("pixubi-cache",false)){ok=p.putBytes("frames",stagingPack,COLOR_SIZE*4)==COLOR_SIZE*4;p.end();}}
-    if(ok){memcpy(cachedPack,stagingPack,COLOR_SIZE*4);cacheReady=true;}
-    free(stagingPack);stagingPack=nullptr;cacheMask=0;bt.println(ok?"OK":"BAD");return;
-  }
+  if(frame.startsWith("CACHEADD2|")){bt.println(appendCache(frame.substring(10).toInt())?"OK":"BAD");return;}
+  if(frame=="CACHECOMMIT2"){bt.println(finishCache()?"OK":"BAD");return;}
   if(frame=="CLEARCOLOR"){colorReady=false;colorParts=0;frameReady=false;bt.println("OK");return;}
   if(frame.startsWith("CF|")){
     if(PIXUBI_USE_OLED){bt.println("BAD");return;}
@@ -193,12 +259,12 @@ void handleBtFrame(const String& frame){
 }
 void pollBluetooth(){
   if(!btReady)return;
-  bool connected=bt.hasClient();
+  bool connected=static_cast<bool>(bt.hasClient());
   if(!connected){
     btAuthenticated=false;btFrame="";btDiscard=false;btWasConnected=false;
-    if(stagingPack){free(stagingPack);stagingPack=nullptr;cacheMask=0;}return;
+    if(cacheWriting)abortCache();colorParts=0;frameParts=0;return;
   }
-  if(!btWasConnected){btAuthenticated=false;btFrame="";btDiscard=false;btWasConnected=true;}
+  if(!btWasConnected){btAuthenticated=false;btFrame="";btDiscard=false;btWasConnected=true;colorReady=false;frameReady=false;}
   for(int n=0;n<256&&bt.available();n++){
     char c=(char)bt.read();
     if(c=='\r')continue;
@@ -277,7 +343,7 @@ void render(){
   if(!synced&&millis()-bootAt<18000){
     textAt(0,0,"PIXUBI BRIDGE 2");textAt(0,12,"WiFi: PIXUBI-Connect");textAt(0,24,btReady?"BT: PIXUBI-BT":"BT: unavailable");textAt(0,36,"Password:");textAt(0,48,password);
   }else{
-    bool online=synced&&millis()-lastSync<6000;
+    bool online=isOnline();
     textAt(0,0,series+" "+tier);textAt(108,0,online?linkType:"OFF");
     bar(0,10,'E',energy);bar(44,10,'H',hp);bar(88,10,'M',mood);
     if(!online&&action!="SLEEP")action="IDLE";
@@ -403,22 +469,35 @@ void render(){
     ttext(13,108,btReady?"BT: PIXUBI-BT":"BT: unavailable");
     ttext(13,142,"Password:",2,MUTED);ttext(13,166,password,2,YELLOW);
   }else{
-    bool online=synced&&millis()-lastSync<6000;
+    bool online=isOnline();
     room();ttext(8,9,series+" "+tier,2,seriesInk());
     ttext(212,13,online?linkType:"OFF",1,online?GREEN:MUTED);
     drawBar(40,"HP",hp,GREEN);drawBar(79,"BAT",energy,YELLOW);drawBar(118,"MOOD",mood,CYAN);
     ttext(8,164,"LV "+String(level),1,WHITE);
-    if(!online&&action!="SLEEP")action="IDLE";
-    if((!online||!colorReady)&&cacheReady){
-      memcpy(colorFrame,cachedPack+((millis()/420)%4)*COLOR_SIZE,COLOR_SIZE);
-    }
-    if((online&&colorReady)||cacheReady){
-      for(int i=1;i<16;i++)palette[16+i]=(uint16_t(colorFrame[2*i])<<8)|colorFrame[2*i+1];
+    static bool wasOnline=false;
+    static unsigned long offlineAt=0;
+    static int cachedSlot=-1;
+    static String drawnId="";
+    static uint8_t offlineFrame[COLOR_SIZE];
+    if(!online&&wasOnline)offlineAt=millis();
+    wasOnline=online;
+    const uint8_t* picture=nullptr;
+    if(online&&colorReady)picture=colorFrame;
+    else if(cacheReady){
+      unsigned long t=(millis()-offlineAt)%16000;
+      int slot=action=="SLEEP"?6:t<4800?4+(t%3100<180?1:0):t<7200?(t/400)%2:t<9600?2+(t/400)%2:t<11200?7:t<13600?6:4;
+      if(drawnId!=cacheId||cachedSlot!=slot){
+        if(readCacheFrame(slot,offlineFrame)){cachedSlot=slot;drawnId=cacheId;}else cachedSlot=-1;
+      }
+      if(cachedSlot>=0)picture=offlineFrame;
+    }else if(colorReady)picture=colorFrame;
+    if(picture){
+      for(int i=1;i<16;i++)palette[16+i]=(uint16_t(picture[2*i])<<8)|picture[2*i+1];
       for(int dy=0;dy<160;dy++){
         int sy=dy*COLOR_H/160;
         for(int dx=0;dx<178;dx++){
           int sx=dx*COLOR_W/178;
-          uint8_t b=colorFrame[32+sy*(COLOR_W/2)+sx/2];
+          uint8_t b=picture[32+sy*(COLOR_W/2)+sx/2];
           uint8_t index=(sx&1)?b&15:b>>4;
           if(index)screen.drawPixel(58+dx,39+dy,16+index);
         }
@@ -434,7 +513,7 @@ void render(){
         }
       }
     }else colorRobot(online);
-    ttext(62,207,String("L")+level+" "+action,1,WHITE);
+    ttext(62,207,String("L")+level+" "+(online?action:cacheReady?"LOCAL":"IDLE"),1,WHITE);
     if(online&&speech.length()){
       int start=(millis()/350)%max(1,(int)speech.length()-27);
       ttext(62,220,speech.substring(start,start+28),1,MUTED);
@@ -467,7 +546,7 @@ void setup(){
   Serial.printf("PIXUBI AP: %s | password: %s | IP: %s\n",ok?"OK":"FAIL",password.c_str(),WiFi.softAPIP().toString().c_str());
   bt.enableSSP(false,false);
   btReady=static_cast<bool>(bt.begin("PIXUBI-BT")); // Arduino-ESP32 3.x and 4.x
-  Serial.printf("PIXUBI Bluetooth: %s\n",btReady?"OK":"FAIL");
+  Serial.printf("PIXUBI Bridge 2.6 Bluetooth: %s\n",btReady?"OK":"FAIL");
   server.on("/api/info",HTTP_GET,[]{server.send(200,"text/plain","PIXUBI/1");});
   server.on("/api/sync",HTTP_POST,syncState);
   server.on("/api/vibration",HTTP_GET,[]{server.send(200,"text/plain",vibrationStatus());});
