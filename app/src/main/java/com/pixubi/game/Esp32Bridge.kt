@@ -394,25 +394,47 @@ internal class Esp32Bridge(context:Context){
     }
     if(twinOpen){
         OutlinedButton(onClick={twinOpen=false},modifier=Modifier.fillMaxWidth()){Text("← Підключення ESP32")}
-        var pet by remember{mutableStateOf(WorldStorage.load(context))}
-        LaunchedEffect(foreground){
+        var dev by remember{mutableStateOf(WorldStorage.devMode(context))}
+        fun readTwin():WorldPet?=WorldStorage.load(context)?.let{if(dev)WorldStorage.sandbox(it) else it}
+        var pet by remember{mutableStateOf(readTwin())}
+        Row(verticalAlignment=Alignment.CenterVertically){
+            if(!BuildConfig.PLAY_DISTRIBUTION){
+                Text("Режим розробника ESP",Modifier.weight(1f))
+                Switch(dev,onCheckedChange={value->
+                    WorldStorage.setDevMode(context,value);dev=WorldStorage.devMode(context)
+                    bridge.clearPose();bridge.clearAnimationPack();pet=readTwin();bridge.updatePet(pet)
+                })
+            }
+        }
+        LaunchedEffect(foreground,dev){
             if(foreground)while(true){
-                val current=WorldStorage.load(context)
-                val next=current?.let{WorldRules.tick(it,System.currentTimeMillis())}
+                val current=readTwin()
+                val next=current?.let{WorldRules.tick(it,System.currentTimeMillis())}?.let{if(dev)WorldStorage.sandbox(it) else it}
                 if(next!=null&&next!=current)WorldStorage.save(context,next)
                 pet=next
                 delay(15000)
             }
         }
-        pet?.let{p->EspTwinPanel(p,bridge,onPurchase={price->
-            val current=WorldStorage.load(context)
-            if(current!=null&&current.coins>=price){val next=current.copy(coins=current.coins-price);WorldStorage.save(context,next);pet=next;true}else false
+        pet?.let{p->key(dev){EspTwinPanel(p,bridge,onPurchase={price->
+            val current=readTwin()
+            if(current!=null&&(dev||current.coins>=price)){
+                val next=if(dev)WorldStorage.sandbox(current) else current.copy(coins=current.coins-price)
+                WorldStorage.save(context,next);pet=next;true
+            }else false
         },onCare={i->
-            val current=WorldStorage.load(context)
+            val current=readTwin()
             if(current!=null&&current.mode==WorldMode.AWAKE&&current.mission==null){
-                val next=WorldRules.care(current,i);WorldStorage.save(context,next);pet=next
+                val cared=WorldRules.care(current,i)
+                val next=if(dev)WorldStorage.sandbox(cared) else cared
+                WorldStorage.save(context,next);pet=next
             }
-        })}?:Text("Спочатку створи роботика на базі.")
+        },onDevForm=if(dev){{series,tier->
+            val current=readTwin()
+            if(current!=null){
+                val next=WorldStorage.sandbox(current.copy(series=series,xp=RobotProgress.requiredXp(tier.requiredLevel),wins=if(tier==RobotTier.OMEGA)10 else 0,expeditions=if(tier==RobotTier.OMEGA)10 else 0,equipment=RobotEquipment()))
+                WorldStorage.save(context,next);pet=next
+            }
+        }}else null)}}?:Text("Спочатку створи роботика на базі.")
         return
     }
     OutlinedButton(onClick={bridge.stopSearch();bridge.searchState(false);twinOpen=true},modifier=Modifier.fillMaxWidth()){Text("Відкрити цифрового двійника")}

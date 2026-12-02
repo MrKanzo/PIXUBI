@@ -169,7 +169,12 @@ internal object WorldRules{
 internal object WorldStorage{
     private fun prefs(c:Context)=c.getSharedPreferences(if(devMode(c)) "pixubi_world_dev" else "pixubi_world_v1",Context.MODE_PRIVATE)
     fun devMode(c:Context)=!BuildConfig.PLAY_DISTRIBUTION && c.getSharedPreferences("pixubi_dev",Context.MODE_PRIVATE).getBoolean("enabled",false)
-    fun setDevMode(c:Context,enabled:Boolean){c.getSharedPreferences("pixubi_dev",Context.MODE_PRIVATE).edit().putBoolean("enabled",enabled).apply()}
+    fun setDevMode(c:Context,enabled:Boolean){
+        if(BuildConfig.PLAY_DISTRIBUTION)return
+        val seed=if(enabled&&!devMode(c)&&!c.getSharedPreferences("pixubi_world_dev",Context.MODE_PRIVATE).contains("series"))load(c) else null
+        c.getSharedPreferences("pixubi_dev",Context.MODE_PRIVATE).edit().putBoolean("enabled",enabled).apply()
+        if(seed!=null)save(c,sandbox(seed))
+    }
     fun sandbox(p:WorldPet)=p.copy(coins=999999,materials=CraftMaterial.entries.associateWith{999},cells=30,repair=30,snacks=30,owned=RobotGear.entries.toSet(),skills=RobotSkills(RobotSkill.entries.associateWith{RobotSkills.MAX_XP}),buildings=BaseBuilding.entries.toSet(),neuralRank=3)
     fun load(c:Context):WorldPet?{
         val p=prefs(c)

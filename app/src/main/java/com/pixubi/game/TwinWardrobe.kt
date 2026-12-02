@@ -16,7 +16,7 @@ internal enum class TwinSlot(val title:String,val names:List<String>){
     EXTRA("Аксесуари",listOf("Шарф","Рюкзак","Навушники","Міні-дрон","Крила","Парасоля"))
 }
 internal object TwinWardrobe{
-    private fun prefs(c:Context)=c.getSharedPreferences("pixubi_twin_wardrobe",Context.MODE_PRIVATE)
+    private fun prefs(c:Context)=c.getSharedPreferences(if(WorldStorage.devMode(c))"pixubi_twin_wardrobe_dev" else "pixubi_twin_wardrobe",Context.MODE_PRIVATE)
     private fun key(p:WorldPet)=p.series.name+":"+p.name
     fun worn(c:Context,p:WorldPet):List<Int> = TwinSlot.entries.map{prefs(c).getInt(key(p)+":"+it.name,0).coerceIn(0,it.names.size)}
     fun owned(c:Context,p:WorldPet,slot:TwinSlot,i:Int)=prefs(c).getBoolean(key(p)+":"+slot.name+":"+i,false)
@@ -34,11 +34,12 @@ internal object TwinWardrobe{
 }
 @Composable internal fun TwinShop(p:WorldPet,onPurchase:((Int)->Boolean)?,onChanged:()->Unit){
     val context=LocalContext.current
+    val dev=WorldStorage.devMode(context)
     var category by remember{mutableStateOf(TwinSlot.HAT)}
     var revision by remember{mutableIntStateOf(0)}
     val worn=remember(p.series,p.name,revision){TwinWardrobe.worn(context,p)}
     Text("Магазин ESP · "+TwinSlot.entries.sumOf{it.names.size}+" речей",style=MaterialTheme.typography.titleMedium)
-    Text("Монети бази: "+p.coins+" · Зимовий одяг зменшує озноб. Без бойових бонусів.")
+    Text(if(dev)"DEV · Усі речі безкоштовні · окремий гардероб" else "Монети бази: "+p.coins+" · Зимовий одяг зменшує озноб. Без бойових бонусів.")
     Text("Умовний захист від холоду: +"+TwinWardrobe.warmth(worn)+"°C")
     TwinSlot.entries.chunked(2).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{s->FilterChip(category==s,{category=s},label={Text(s.title)},modifier=Modifier.weight(1f))}}}
     OutlinedButton(onClick={TwinWardrobe.wear(context,p,category,0);revision++;onChanged()}){Text("Зняти")}
@@ -46,10 +47,11 @@ internal object TwinWardrobe{
         val i=index+1
         val owned=remember(p.series,p.name,category,i,revision){TwinWardrobe.owned(context,p,category,i)}
         val price=TwinWardrobe.price(i)
-        OutlinedButton(modifier=Modifier.fillMaxWidth(),enabled=worn[category.ordinal]!=i&&(owned||(onPurchase!=null&&p.coins>=price)),onClick={
-            if(owned)TwinWardrobe.wear(context,p,category,i)
+        OutlinedButton(modifier=Modifier.fillMaxWidth(),enabled=worn[category.ordinal]!=i&&(dev||owned||(onPurchase!=null&&p.coins>=price)),onClick={
+            if(dev)TwinWardrobe.unlock(context,p,category,i)
+            else if(owned)TwinWardrobe.wear(context,p,category,i)
             else if(onPurchase?.invoke(price)==true)TwinWardrobe.unlock(context,p,category,i)
             revision++;onChanged()
-        }){if(category in listOf(TwinSlot.TOP,TwinSlot.PANTS,TwinSlot.SHOES)){TwinWardrobeIcon(category,i,Modifier.size(62.dp,50.dp));Spacer(Modifier.width(8.dp))};Text(name+" · "+if(worn[category.ordinal]==i)"одягнено" else if(owned)"одягнути" else "$price монет")}
+        }){if(category in listOf(TwinSlot.TOP,TwinSlot.PANTS,TwinSlot.SHOES)){TwinWardrobeIcon(category,i,Modifier.size(62.dp,50.dp));Spacer(Modifier.width(8.dp))};Text(name+" · "+if(worn[category.ordinal]==i)"одягнено" else if(owned)"одягнути" else if(dev)"безкоштовно · DEV" else "$price монет")}
     }
 }

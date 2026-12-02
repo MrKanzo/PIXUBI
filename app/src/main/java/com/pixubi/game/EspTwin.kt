@@ -320,7 +320,7 @@ private class TwinPainter(private val c:NativeCanvas){
     }
 }
 
-@Composable internal fun EspTwinPanel(p:WorldPet,bridge:Esp32Bridge?,onCare:((Int)->Unit)?=null,onPurchase:((Int)->Boolean)?=null,climate:ClimateScene?=null){
+@Composable internal fun EspTwinPanel(p:WorldPet,bridge:Esp32Bridge?,onCare:((Int)->Unit)?=null,onPurchase:((Int)->Boolean)?=null,climate:ClimateScene?=null,onDevForm:((RobotSeries,RobotTier)->Unit)?=null){
     val foreground=LocalPixubiForeground.current
     val context=LocalContext.current
     val localClimate=rememberClimate(foreground&&climate==null)
@@ -411,6 +411,15 @@ private class TwinPainter(private val c:NativeCanvas){
     DisposableEffect(bridge){onDispose{bridge?.clearPose();bridge?.clearAnimationPack()}}
     Text("ESP32 · цифровий двійник",style=MaterialTheme.typography.titleLarge)
     Text(p.name+" · "+p.tier.title+" · рівень "+p.level)
+    if(onDevForm!=null){
+        Text("DEV · Серія та еволюція",style=MaterialTheme.typography.titleMedium)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+            RobotSeries.entries.forEach{s->FilterChip(s==p.series,{onDevForm(s,p.tier)},label={Text(s.title)})}
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+            RobotTier.entries.forEach{tier->FilterChip(tier==p.tier,{onDevForm(p.series,tier)},label={Text(tier.title)})}
+        }
+    }
     Text(bridge?.status?:"Віртуальний режим · без пристрою",style=MaterialTheme.typography.bodySmall)
     Canvas(Modifier.fillMaxWidth().aspectRatio(1f)){
         val canvas=drawContext.canvas.nativeCanvas
