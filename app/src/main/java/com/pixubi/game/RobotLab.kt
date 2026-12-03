@@ -1148,7 +1148,7 @@ internal fun RobotLab(onBack:()->Unit) {
         }
         Text("Еволюції · вільний перегляд")
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            RobotTier.entries.forEach { t ->
+            (if(series.webId==null)RobotTier.entries else HangarCatalog.tiers).forEach { t ->
                 FilterChip(selected=tier==t,onClick={tier=t;if(!robotActionAvailable(series,t,action)){action=RobotAction.IDLE;phase=0f;running=true}},label={Text(t.title)})
             }
         }

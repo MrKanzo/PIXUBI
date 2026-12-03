@@ -21,7 +21,7 @@ internal data class HangarArtPackage(
             require(root.getInt("schemaVersion") == 1 && root.getString("packageId") == "pixubi.web-hangar")
             require(root.getString("packageVersion") == "1.0.0")
             val bindings=root.getJSONObject("androidBindings")
-            require(bindings.keySet()==characterIds)
+            require(bindings.length()==characterIds.size)
             HangarCatalog.bindings.forEach { (webId,series)->
                 require(bindings.getString(webId)==series.name) { "Неузгоджена заміна Android ID" }
             }
