@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 1,
+  "packageId": "pixubi.kage",
+  "packageVersion": "0.2.0",
+  "seriesId": "KAGE",
+  "forms": [
+    {
+      "tierId": "MK1",
+      "canvas": [
+        512,
+        512
+      ],
+      "anchor": [
+        256,
+        460
+      ],
+      "clips": [
+        {
+          "actionId": "IDLE",
+          "viewId": "FRONT",
+          "fps": 8,
+          "loop": true,
+          "frames": [
+            "frames/KAGE/MK1/FRONT/IDLE/000.png",
+            "frames/KAGE/MK1/FRONT/IDLE/001.png",
+            "frames/KAGE/MK1/FRONT/IDLE/002.png",
+            "frames/KAGE/MK1/FRONT/IDLE/003.png",
+            "frames/KAGE/MK1/FRONT/IDLE/004.png",
+            "frames/KAGE/MK1/FRONT/IDLE/005.png",
+            "frames/KAGE/MK1/FRONT/IDLE/006.png",
+            "frames/KAGE/MK1/FRONT/IDLE/007.png"
+          ]
+        },
+        {
+          "actionId": "WALK",
+          "viewId": "RIGHT",
+          "fps": 8,
+          "loop": true,
+          "frames": [
+            "frames/KAGE/MK1/RIGHT/WALK/000.png",
+            "frames/KAGE/MK1/RIGHT/WALK/001.png",
+            "frames/KAGE/MK1/RIGHT/WALK/002.png",
+            "frames/KAGE/MK1/RIGHT/WALK/003.png",
+            "frames/KAGE/MK1/RIGHT/WALK/004.png",
+            "frames/KAGE/MK1/RIGHT/WALK/005.png",
+            "frames/KAGE/MK1/RIGHT/WALK/006.png",
+            "frames/KAGE/MK1/RIGHT/WALK/007.png"
+          ]
+        },
+        {
+          "actionId": "RUN",
+          "viewId": "RIGHT",
+          "fps": 12,
+          "loop": true,
+          "frames": [
+            "frames/KAGE/MK1/RIGHT/RUN/000.png",
+            "frames/KAGE/MK1/RIGHT/RUN/001.png",
+            "frames/KAGE/MK1/RIGHT/RUN/002.png",
+            "frames/KAGE/MK1/RIGHT/RUN/003.png",
+            "frames/KAGE/MK1/RIGHT/RUN/004.png",
+            "frames/KAGE/MK1/RIGHT/RUN/005.png",
+            "frames/KAGE/MK1/RIGHT/RUN/006.png",
+            "frames/KAGE/MK1/RIGHT/RUN/007.png"
+          ]
+        },
+        {
+          "actionId": "NINJA_DASH",
+          "viewId": "RIGHT",
+          "fps": 14,
+          "loop": false,
+          "frames": [
+            "frames/KAGE/MK1/RIGHT/NINJA_DASH/000.png",
+            "frames/KAGE/MK1/RIGHT/NINJA_DASH/001.png",
+            "frames/KAGE/MK1/RIGHT/NINJA_DASH/002.png",
+            "frames/KAGE/MK1/RIGHT/NINJA_DASH/003.png",
+            "frames/KAGE/MK1/RIGHT/NINJA_DASH/004.png",
+            "frames/KAGE/MK1/RIGHT/NINJA_DASH/005.png",
+            "frames/KAGE/MK1/RIGHT/NINJA_DASH/006.png",
+            "frames/KAGE/MK1/RIGHT/NINJA_DASH/007.png"
+          ]
+        },
+        {
+          "actionId": "JUMP",
+          "viewId": "RIGHT",
+          "fps": 10,
+          "loop": false,
+          "frames": [
+            "frames/KAGE/MK1/RIGHT/JUMP/000.png",
+            "frames/KAGE/MK1/RIGHT/JUMP/001.png",
+            "frames/KAGE/MK1/RIGHT/JUMP/002.png",
+            "frames/KAGE/MK1/RIGHT/JUMP/003.png",
+            "frames/KAGE/MK1/RIGHT/JUMP/004.png",
+            "frames/KAGE/MK1/RIGHT/JUMP/005.png",
+            "frames/KAGE/MK1/RIGHT/JUMP/006.png",
+            "frames/KAGE/MK1/RIGHT/JUMP/007.png"
+          ]
+        },
+        {
+          "actionId": "CROUCH",
+          "viewId": "RIGHT",
+          "fps": 9,
+          "loop": false,
+          "frames": [
+            "frames/KAGE/MK1/RIGHT/CROUCH/000.png",
+            "frames/KAGE/MK1/RIGHT/CROUCH/001.png",
+            "frames/KAGE/MK1/RIGHT/CROUCH/002.png",
+            "frames/KAGE/MK1/RIGHT/CROUCH/003.png",
+            "frames/KAGE/MK1/RIGHT/CROUCH/004.png",
+            "frames/KAGE/MK1/RIGHT/CROUCH/005.png",
+            "frames/KAGE/MK1/RIGHT/CROUCH/006.png",
+            "frames/KAGE/MK1/RIGHT/CROUCH/007.png"
+          ]
+        }
+      ]
+    }
+  ],
+  "preview": {
+    "path": "preview-240.png",
+    "canvas": [
+      240,
+      240
+    ],
+    "actorZone": [
+      0,
+      20,
+      240,
+      179
+    ],
+    "anchor": [
+      120,
+      180
+    ]
+  },
+  "files": [
+    {
+      "path": "frames/KAGE/MK1/FRONT/IDLE/000.png",
+      "size": 52426,
+      "sha256": "35386287e965d1bbf3eb347e4d505d83183382b1d2da0f108339cb7d2b123682"
+    },
+    {
+      "path": "frames/KAGE/MK1/FRONT/IDLE/001.png",
+      "size": 52202,
+      "sha256": "414e72e74ef64ba060563576eb60a82f3910356a430cfcb6dcdd9b6f4aa05cdf"
+    },
+    {
+      "path": "frames/KAGE/MK1/FRONT/IDLE/002.png",
+      "size": 52256,
+      "sha256": "b2affd066b6de014d9f84ed5ac6764b3ca0626d3f8d80e93bd57632b536e202c"
+    },
+    {
+      "path": "frames/KAGE/MK1/FRONT/IDLE/003.png",
+      "size": 52625,
+      "sha256": "3bcb991885d9b5d15ccef8b5fdfafbd57801e4b2df5e186c7a29de324e75f9ed"
+    },
+    {
+      "path": "frames/KAGE/MK1/FRONT/IDLE/004.png",
+      "size": 52451,
+      "sha256": "c6b87c099b59376b1e8492cf528a85e0650410e31060560889b8ace96271f3f9"
+    },
+    {
+      "path": "frames/KAGE/MK1/FRONT/IDLE/005.png",
+      "size": 52511,
+      "sha256": "048b5c80091bc253002144a0a2bfdf9bf7c1ca587257ba0659398dce1ede51bd"
+    },
+    {
+      "path": "frames/KAGE/MK1/FRONT/IDLE/006.png",
+      "size": 52588,
+      "sha256": "fdf6e2d883a80ba3d5162026ce06a1cf8df294124dc15c35cb07162b9e33097e"
+    },
+    {
+      "path": "frames/KAGE/MK1/FRONT/IDLE/007.png",
+      "size": 52465,
+      "sha256": "16862efbe71daa9280dcb33af767ae823bea0b7b40d6a2407b1ed9aeaee983f9"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/CROUCH/000.png",
+      "size": 45920,
+      "sha256": "31a4004c11c94d5e6d19b66b441610a9cd22437e332e204dd40a84e263307912"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/CROUCH/001.png",
+      "size": 45615,
+      "sha256": "3ca52e19c59d192511e5f6e3e3853ec83735f077656377138b88b5554796a922"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/CROUCH/002.png",
+      "size": 45676,
+      "sha256": "730cc665d2c703ce4cbcded933ce937932a9a3f628e0f1fe2ae638c1420e7e11"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/CROUCH/003.png",
+      "size": 45447,
+      "sha256": "44350d1c470992f4bf4459142075d0163b92b540f037de0407007901c472d4b3"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/CROUCH/004.png",
+      "size": 44687,
+      "sha256": "a55adbea83208dd9834f6c653b518e2936b07f947e8b785e647df30ae90eeed8"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/CROUCH/005.png",
+      "size": 45091,
+      "sha256": "c96788e144909ae258db90ad03570ceec31863e6a9db816eee6795ad0692ea6f"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/CROUCH/006.png",
+      "size": 46800,
+      "sha256": "350e61209ce4ce4f56dc04a1fb7e8e0a6591d136b2186154ca293272f1f37467"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/CROUCH/007.png",
+      "size": 46340,
+      "sha256": "e81c19aff6a32ec925c6a5934b234db14bc3424deec778971f6cbda475e0c3e5"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/JUMP/000.png",
+      "size": 46424,
+      "sha256": "3602338669bb586077af29eb67384b5fda8335a92fa8b59bf5f15f5253b69e78"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/JUMP/001.png",
+      "size": 43765,
+      "sha256": "75f2c6d8ae6058823e05d9719eb7557c22b05ff4fb9b2c095775e56b6cdab049"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/JUMP/002.png",
+      "size": 44170,
+      "sha256": "82694493b47c276817c2dd2e81ed68784c8e68d36908db43fa7f371b740b772d"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/JUMP/003.png",
+      "size": 41505,
+      "sha256": "02ef2734077e70e54c02b22ab7998bcf75b0a41c718b1855da9976b4375146bd"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/JUMP/004.png",
+      "size": 42601,
+      "sha256": "7e9fb3822cf859d6ae699b5f086b43813f1940cf5af29d44003210070dc11b9e"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/JUMP/005.png",
+      "size": 45603,
+      "sha256": "5e575b36f3bf518a56162cb1719f02acdbc06f5a273ee878519d20a21333dc3b"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/JUMP/006.png",
+      "size": 46773,
+      "sha256": "aa5e11bab49b5e9785dafc9b6d6a1a84d94ac99f58daebf2c92b5e4656bfb227"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/JUMP/007.png",
+      "size": 45980,
+      "sha256": "6e8c9c20411c803c50b39ccb2bf1c9e8e0ec63e68fa515a28346c456fbeb19e3"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/NINJA_DASH/000.png",
+      "size": 45487,
+      "sha256": "dc791b87553adde4a787d7ecf8ad791c09518fc9911c1bff36996bad7d63fede"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/NINJA_DASH/001.png",
+      "size": 43089,
+      "sha256": "3ca078789bda702b79b2a7319593f232ccdfa4ff55c5e78ccee5a870ce75cdaf"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/NINJA_DASH/002.png",
+      "size": 44022,
+      "sha256": "c194ddee61bc398be1e37016a3cd2f4275cc60cafc88dceabe13ae3b43a82d2e"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/NINJA_DASH/003.png",
+      "size": 48270,
+      "sha256": "6a758fbb014e2d7dd52d4d0f22b491a4ea95bd83b178586071e878e918298d85"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/NINJA_DASH/004.png",
+      "size": 47097,
+      "sha256": "aa3880acd8b373591bb91fc3b1df73c28e41988656ed0ae5760e73b989b8fab0"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/NINJA_DASH/005.png",
+      "size": 51089,
+      "sha256": "35a43cb6ffd6d418f5ad4eb151375837648d1fc8ca22369956c195c0203bdfb2"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/NINJA_DASH/006.png",
+      "size": 47077,
+      "sha256": "b2293c0599cdd5a5596f158d76be9f3242ee1731dc138854cbca3aeb63c3e07f"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/NINJA_DASH/007.png",
+      "size": 45693,
+      "sha256": "8e91a65cca269b2fc1e01ba2f4176aa4668c8330f45687cc81db32ef272a4f00"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/RUN/000.png",
+      "size": 47020,
+      "sha256": "0fb23255123308396f72a138e831fdd423450cf018618e941756116af0eae18c"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/RUN/001.png",
+      "size": 44838,
+      "sha256": "e1a62d8f332dd9e76809bff0faf6acce8d69810753fe64e9be14efbe796ce046"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/RUN/002.png",
+      "size": 46540,
+      "sha256": "30b8edd31d6297bebaa907b83d8a6b67deb23dc3c48fe30fb86844c8201ced22"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/RUN/003.png",
+      "size": 46640,
+      "sha256": "cf36becab67548176a9cd68a6aaf2524c50883f5e0c9007bd729625bdcf695ad"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/RUN/004.png",
+      "size": 46103,
+      "sha256": "cb254962cd08f366d4e920e35f1ee13940bcc4fecc1ede6d68f9bbe441ce4e14"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/RUN/005.png",
+      "size": 45203,
+      "sha256": "993bb03dd3567a9cc71e8549e753a3bc0d2e498227febd43ebc02d571009a0fa"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/RUN/006.png",
+      "size": 47121,
+      "sha256": "9e0e5d53a9bd74ca00d83d17ef2e898814c5e5ae816e964a74c0aa427280a699"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/RUN/007.png",
+      "size": 46187,
+      "sha256": "70fe3596d722554e25541b1e86567be1856fab9b0bfe388c3fba9c610eeb6464"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/WALK/000.png",
+      "size": 43127,
+      "sha256": "0ebab2acfc5310207c4d92da9083204a2469a883fd86cf1506c13632c605d63b"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/WALK/001.png",
+      "size": 42805,
+      "sha256": "6fb8e6d81e58069ae53f6dedd118f6de9a91f24d3f676eba324ab08a775eaae7"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/WALK/002.png",
+      "size": 45805,
+      "sha256": "2c771a48e131a596abe6c72b9f7b179be53355419a47ae47ffc810385064fd17"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/WALK/003.png",
+      "size": 44052,
+      "sha256": "8a9af9ba53267b16eff860ace8a3fea98e1fa3b515d3094b0ba75fa0e5cddafe"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/WALK/004.png",
+      "size": 42903,
+      "sha256": "986d09ab836557961ffe29a1801c89139b3e2e588743fb78adaaf20c26094616"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/WALK/005.png",
+      "size": 49282,
+      "sha256": "a4dd25eac93c2bebfe72d035eba1fc67c48af48a3298abfc9d68f732d632e934"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/WALK/006.png",
+      "size": 51777,
+      "sha256": "fbf46eaa09fe4bb63c9c71ae6ff2e297b7653d60d60eea64bad9bede73aacb45"
+    },
+    {
+      "path": "frames/KAGE/MK1/RIGHT/WALK/007.png",
+      "size": 49103,
+      "sha256": "918a884166d666251ca737259cf1cda54c5b14a311932b0e93cbb4217541aebe"
+    },
+    {
+      "path": "locales/uk.json",
+      "size": 463,
+      "sha256": "75e0909748fa008a212a24e4d387a2e7ba94cf2cc20cd5ed956660dd84fa71b4"
+    },
+    {
+      "path": "preview-240.png",
+      "size": 14072,
+      "sha256": "5e0dc5ff3ec28a057e49fbb8b5c63269b01252c329b335987147cc5af1d34f9b"
+    }
+  ]
+}

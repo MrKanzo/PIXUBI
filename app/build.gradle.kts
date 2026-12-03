@@ -3,7 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 val playDistribution = providers.gradleProperty("pixubiPlay").orNull == "true"
+val upgradeTest = providers.gradleProperty("pixubiUpgradeTest").orNull == "true"
 android {
+    if (upgradeTest) testBuildType = "release"
     sourceSets.getByName("main").apply {
         kotlin.srcDir(if (playDistribution) "src/play/java" else "src/direct/java")
         if (playDistribution) manifest.srcFile("src/play/AndroidManifest.xml")
@@ -15,8 +17,9 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
-        versionCode = 164
-        versionName = "0.99.40"
+        versionCode = 166
+        versionName = "0.99.41-kage-test.2"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Release uses a permanent package ID. Debug is installed alongside it.
     signingConfigs {
@@ -51,6 +54,9 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.animation:animation")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20250517")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
 }
 
 // Developer sandbox release build.

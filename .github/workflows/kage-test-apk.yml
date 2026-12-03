@@ -1,0 +1,92 @@
+name: KAGE MK1 signed test APK
+on:
+  push:
+    branches: [android/kage-mk1]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: kage-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Install Android SDK 36
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | head -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Unit tests, lint and debug build
+        run: gradle --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - name: Restore existing private release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PIXUBI_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/pixubi-release.jks"
+          chmod 600 "$RUNNER_TEMP/pixubi-release.jks"
+      - name: Build signed candidate and upgrade tests
+        env:
+          PIXUBI_KEYSTORE_PATH: ${{ runner.temp }}/pixubi-release.jks
+          PIXUBI_STORE_PASSWORD: ${{ secrets.PIXUBI_STORE_PASSWORD }}
+          PIXUBI_KEY_ALIAS: ${{ secrets.PIXUBI_KEY_ALIAS }}
+          PIXUBI_KEY_PASSWORD: ${{ secrets.PIXUBI_KEY_PASSWORD }}
+        run: gradle --no-daemon -PpixubiUpgradeTest=true assembleRelease assembleReleaseAndroidTest
+      - name: Download previous signed APK and verify identities
+        run: |
+          mkdir -p validation
+          curl --fail --location --retry 3 https://github.com/MrKanzo/PIXUBI/releases/download/v0.99.40/PIXUBI-release.apk --output "$RUNNER_TEMP/previous.apk"
+          printf '%s  %s\n' 0ca0acfeb57d62d97046f73d817f74909eebbed28088c02ce31043ab36a961c4 "$RUNNER_TEMP/previous.apk" | sha256sum --check
+          cp app/build/outputs/apk/release/app-release.apk validation/PIXUBI-KAGE-MK1-test.apk
+          SIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$SIGNER" verify --print-certs "$RUNNER_TEMP/previous.apk" > validation/previous-signature.txt
+          "$SIGNER" verify --print-certs validation/PIXUBI-KAGE-MK1-test.apk > validation/candidate-signature.txt
+          diff <(grep 'certificate SHA-256 digest' validation/previous-signature.txt) <(grep 'certificate SHA-256 digest' validation/candidate-signature.txt)
+          "$SIGNER" verify --print-certs app/build/outputs/apk/androidTest/release/app-release-androidTest.apk > validation/test-signature.txt
+          diff <(grep 'certificate SHA-256 digest' validation/candidate-signature.txt) <(grep 'certificate SHA-256 digest' validation/test-signature.txt)
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify upgrade, all 48 rendered frames and real DEV controls
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install "$RUNNER_TEMP/previous.apk"
+            adb install app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+            adb shell am instrument -w -r -e class com.pixubi.game.KageImportDeviceTest#seedUpgradeFixture com.pixubi.game.stable.test/androidx.test.runner.AndroidJUnitRunner | tee validation/seed-test.txt
+            grep -F 'OK (1 test)' validation/seed-test.txt
+            adb install -r validation/PIXUBI-KAGE-MK1-test.apk
+            adb shell am instrument -w -r -e class com.pixubi.game.KageImportDeviceTest#verifyUpgradeAndAllSixAnimations com.pixubi.game.stable.test/androidx.test.runner.AndroidJUnitRunner | tee validation/upgrade-test.txt
+            grep -F 'OK (1 test)' validation/upgrade-test.txt
+            adb pull /sdcard/Android/data/com.pixubi.game.stable/files/kage-verification validation/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KAGE-MK1-validation
+          path: |
+            validation/
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+      - name: Publish verified test download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=v0.99.41-kage-test.2
+          gh release create "$TAG" validation/PIXUBI-KAGE-MK1-test.apk --prerelease --latest=false --target "$GITHUB_SHA" --title 'PIXUBI KAGE/MK1 · Android test' --notes 'Signed Android test: KAGE/MK1 (Учень), six PNG animations in DEV 240×240. Passed unit tests and emulator upgrade from 0.99.40 without clearing progress. ESP32, SD and website unchanged.'

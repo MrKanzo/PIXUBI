@@ -76,7 +76,7 @@ internal fun PixubiSettingsScreen(
         "notifications" -> "Сповіщення"
         "updates" -> "Оновлення"
         "esp32" -> "ESP32 · фізичний робот"
-        "espdev" -> "DEV · Емулятор ESP32"
+        "espdev" -> "DEV · 240×240"
         "climate" -> "Клімат і погода"
         else -> "Налаштування"
     }
@@ -254,7 +254,7 @@ internal fun PixubiSettingsScreen(
                             Text("РОЗРОБНИК", style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8C8E3),
                                 modifier = Modifier.padding(start = 4.dp, top = 6.dp))
                             SettingsMenuRow("⚙", "Robot Lab", "Моделі та анімації") { page = "lab" }
-                            SettingsMenuRow("▣", "ESP32 DEV · 240×240", "Genesis · тест графіки, одягу й рухів без плати") { page = "espdev" }
+                            SettingsMenuRow("▣", "DEV · 240×240", "KAGE/MK1 · PNG-рухи та Genesis") { page = "espdev" }
                         }
                         Text("Зміни зберігаються автоматично.", style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF98E6CD), modifier = Modifier.padding(4.dp))

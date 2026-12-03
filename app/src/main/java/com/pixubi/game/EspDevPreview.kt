@@ -10,6 +10,15 @@ import androidx.compose.ui.unit.dp
 
 /** Independent sandbox. Never passes a bridge or saves to the player's WorldStorage. */
 @Composable internal fun EspDevPreview(){
+    var imported by remember{mutableStateOf(true)}
+    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        FilterChip(imported,{imported=true},label={Text("KAGE · Учень")})
+        FilterChip(!imported,{imported=false},label={Text("Genesis")})
+    }
+    if(imported)KageSpritePreview() else GenesisDevPreview()
+}
+
+@Composable private fun GenesisDevPreview(){
     var series by remember{mutableStateOf(RobotSeries.CLASSIC)}
     var tier by remember{mutableStateOf(RobotTier.MK1)}
     var skin by remember{mutableStateOf(RobotSkin.CYAN)}
