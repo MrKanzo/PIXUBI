@@ -76,7 +76,7 @@ internal fun PixubiSettingsScreen(
         "notifications" -> "Сповіщення"
         "updates" -> "Оновлення"
         "esp32" -> "ESP32 · фізичний робот"
-        "espdev" -> "DEV · перегляд 240×240"
+        "espdev" -> "DEV · 240×240"
         "climate" -> "Клімат і погода"
         else -> "Налаштування"
     }

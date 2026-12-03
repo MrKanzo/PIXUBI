@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -33,18 +34,23 @@ import kotlinx.coroutines.withContext
     var action by remember { mutableStateOf("IDLE") }
     Text("${pack.seriesName} · ${pack.formName}", style = MaterialTheme.typography.titleLarge)
     Text("KAGE/MK1 · пакет ${pack.version} · 48 кадрів", style = MaterialTheme.typography.bodySmall)
-    Text(pack.bio, style = MaterialTheme.typography.bodySmall)
-    CharacterSpritePackage.actions.chunked(2).forEach { row ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            row.forEach { id ->
-                FilterChip(action == id, { action = id }, label = { Text(pack.actionNames.getValue(id)) }, modifier = Modifier.weight(1f))
+    key(action) {
+        SpriteClipPreview(loader, pack, pack.form.clips.first { it.actionId == action }) {
+            CharacterSpritePackage.actions.chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { id ->
+                        FilterChip(action == id, { action = id },
+                            label = { Text(pack.actionNames.getValue(id), style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                            modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
-    key(action) { SpriteClipPreview(loader, pack, pack.form.clips.first { it.actionId == action }) }
+    Text(pack.bio, style = MaterialTheme.typography.bodySmall)
 }
 
-@Composable private fun SpriteClipPreview(loader: KageSpriteAssets, pack: CharacterSpritePackage, clip: SpriteClip) {
+@Composable private fun SpriteClipPreview(loader: KageSpriteAssets, pack: CharacterSpritePackage, clip: SpriteClip, actions: @Composable () -> Unit) {
     val result by produceState<Result<List<android.graphics.Bitmap>>?>(null, loader, clip) {
         value = runCatching { withContext(Dispatchers.IO) { loader.loadClip(pack, clip) } }
     }
@@ -53,10 +59,6 @@ import kotlinx.coroutines.withContext
     val frames = loaded.getOrElse { Text("Рух недоступний: ${it.message}"); return }
     var replay by remember { mutableIntStateOf(0) }
     var repeat by remember { mutableStateOf(false) }
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        Text("Повтор одноразових рухів", Modifier.weight(1f))
-        Switch(repeat, { repeat = it })
-    }
     key(replay) {
         val lifecycle = LocalLifecycleOwner.current.lifecycle
         val raster = remember { SpriteRasterizer(pack.form, pack.preview) }
@@ -80,16 +82,20 @@ import kotlinx.coroutines.withContext
                 }
             }
         }
-        Canvas(Modifier.widthIn(max = 300.dp).fillMaxWidth().aspectRatio(1f).background(Color(0xFF182940)).semantics {
-            contentDescription = "KAGE/MK1 · ${clip.actionId} · 240×240"
-        }) {
-            val frame = raster.render(frames[frameIndex])
-            drawImage(frame.asImageBitmap(), dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None)
+        Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Canvas(Modifier.widthIn(max = 240.dp).fillMaxWidth().aspectRatio(1f).background(Color(0xFF182940)).semantics {
+                contentDescription = "KAGE/MK1 · ${clip.actionId} · 240×240"
+                stateDescription = "Кадр ${frameIndex + 1}/8"
+            }) {
+                val frame = raster.render(frames[frameIndex])
+                drawImage(frame.asImageBitmap(), dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.None)
+            }
         }
         Text("${clip.actionId} · кадр ${frameIndex + 1}/8 · ${clip.fps} fps · " + if (clip.loop || repeat) "цикл" else "одноразово",
             style = MaterialTheme.typography.bodySmall)
-        Text("240 × 240 · пропорції та опора з маніфесту", style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        actions()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             OutlinedButton(onClick = {
                 if (!playing && !clip.loop && !repeat && elapsedNanos / 1_000_000L >= clip.durationMillis) {
                     elapsedNanos = 0L
@@ -98,6 +104,9 @@ import kotlinx.coroutines.withContext
                 playing = !playing
             }) { Text(if (playing) "Пауза" else "Відтворити") }
             OutlinedButton(onClick = { replay++ }) { Text("Спочатку") }
+            Spacer(Modifier.weight(1f))
+            Text("Повтор", style = MaterialTheme.typography.labelSmall)
+            Switch(repeat, { repeat = it })
         }
     }
 }

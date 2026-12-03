@@ -88,5 +88,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=v0.99.41-kage-test
+          TAG=v0.99.41-kage-test.2
           gh release create "$TAG" validation/PIXUBI-KAGE-MK1-test.apk --prerelease --latest=false --target "$GITHUB_SHA" --title 'PIXUBI KAGE/MK1 · Android test' --notes 'Signed Android test: KAGE/MK1 (Учень), six PNG animations in DEV 240×240. Passed unit tests and emulator upgrade from 0.99.40 without clearing progress. ESP32, SD and website unchanged.'

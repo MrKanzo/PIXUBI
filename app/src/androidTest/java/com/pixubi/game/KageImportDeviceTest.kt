@@ -62,7 +62,7 @@ class KageImportDeviceTest {
     }
 
     @Test fun verifyUpgradeAndAllSixAnimations() {
-        assertEquals(165L, context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
+        assertEquals(166L, context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
         assertTrue("The previous installation's files must survive", baseline.isFile)
         assertEquals("Every fixture preference must survive install -r", baseline.readText(), snapshot())
         assertEquals(fixture(), WorldStorage.load(context))
@@ -109,7 +109,13 @@ class KageImportDeviceTest {
         awaitDescription("KAGE/MK1 · IDLE · 240×240")
         pack.form.clips.forEach { clip ->
             clickText(pack.actionNames.getValue(clip.actionId))
-            awaitDescription("KAGE/MK1 · ${clip.actionId} · 240×240")
+            val description = "KAGE/MK1 · ${clip.actionId} · 240×240"
+            val node = awaitDescription(description)
+            val bounds = android.graphics.Rect().also { node.getBoundsInScreen(it) }
+            assertEquals("The complete preview must fit on screen", bounds.width(), bounds.height())
+            val firstFrame = node.stateDescription?.toString()
+            assertNotNull("Animation frame is accessible", firstFrame)
+            awaitNode { it.contentDescription?.toString() == description && it.stateDescription?.toString() != firstFrame }
             SystemClock.sleep(180)
             instrumentation.uiAutomation.takeScreenshot().also { screenshot ->
                 requireNotNull(screenshot)
@@ -118,7 +124,8 @@ class KageImportDeviceTest {
             }
         }
         assertEquals("DEV preview cannot alter game progress", beforePreview, snapshot())
-        File(output, "report.json").writeText(JSONObject().put("upgrade", "164 -> 165, install -r")
+        File(output, "report.json").writeText(JSONObject().put("upgrade", "164 -> 166, install -r")
+            .put("allSixAnimationsAdvanceOnScreen", true).put("completePreviewVisible", true)
             .put("preferenceStoresPreserved", preferences.size).put("canvas", "240x240").put("clips", report).toString(2))
     }
 
@@ -160,7 +167,5 @@ class KageImportDeviceTest {
         assertTrue("Click $text", node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
     }
 
-    private fun awaitDescription(description: String) {
-        awaitNode { it.contentDescription?.toString() == description }
-    }
+    private fun awaitDescription(description: String) = awaitNode { it.contentDescription?.toString() == description }
 }
