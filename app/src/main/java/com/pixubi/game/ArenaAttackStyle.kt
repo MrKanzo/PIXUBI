@@ -25,6 +25,7 @@ internal enum class ArenaAttackStyle(val title:String,val reach:Int,val lunge:Bo
                 RobotSeries.CLASSIC->IMPACT;RobotSeries.COMPANION->PULSE
                 RobotSeries.KAGE->FIST;RobotSeries.GLITCH,RobotSeries.NEXUS->HACK
                 RobotSeries.VALKYRIE->LIGHT;RobotSeries.SYMBIONT->CLAW;RobotSeries.MYCELIA->SPORE
+                else->of(series.mechanics,gear)
             }
         }
         fun travel(t:Float):Float=when{t<.42f->(t/.42f).coerceIn(0f,1f);t<.60f->1f;else->((1f-t)/.40f).coerceIn(0f,1f)}

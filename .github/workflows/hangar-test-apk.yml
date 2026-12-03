@@ -1,0 +1,94 @@
+name: PIXUBI web hangar signed test APK
+on:
+  push:
+    branches: [android/hangar-import]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: hangar-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Install Android SDK 36
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | head -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Unit tests, lint and debug build
+        run: gradle --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - name: Restore existing private release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PIXUBI_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/pixubi-release.jks"
+          chmod 600 "$RUNNER_TEMP/pixubi-release.jks"
+      - name: Build signed candidate and upgrade tests
+        env:
+          PIXUBI_KEYSTORE_PATH: ${{ runner.temp }}/pixubi-release.jks
+          PIXUBI_STORE_PASSWORD: ${{ secrets.PIXUBI_STORE_PASSWORD }}
+          PIXUBI_KEY_ALIAS: ${{ secrets.PIXUBI_KEY_ALIAS }}
+          PIXUBI_KEY_PASSWORD: ${{ secrets.PIXUBI_KEY_PASSWORD }}
+        run: gradle --no-daemon -PpixubiUpgradeTest=true assembleRelease assembleReleaseAndroidTest
+      - name: Download previous signed APK and verify identities
+        run: |
+          mkdir -p validation
+          curl --fail --location --retry 3 https://github.com/MrKanzo/PIXUBI/releases/download/v0.99.41-kage-test.2/PIXUBI-KAGE-MK1-test.apk --output "$RUNNER_TEMP/previous.apk"
+          printf '%s  %s\n' cc77ec8daebcea6691ce9e45a2869ec1edf784f9290ae27196099cb93edc82c3 "$RUNNER_TEMP/previous.apk" | sha256sum --check
+          cp app/build/outputs/apk/release/app-release.apk validation/PIXUBI-Hangar-test.apk
+          SIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$SIGNER" verify --print-certs "$RUNNER_TEMP/previous.apk" > validation/previous-signature.txt
+          "$SIGNER" verify --print-certs validation/PIXUBI-Hangar-test.apk > validation/candidate-signature.txt
+          diff <(grep 'certificate SHA-256 digest' validation/previous-signature.txt) <(grep 'certificate SHA-256 digest' validation/candidate-signature.txt)
+          "$SIGNER" verify --print-certs app/build/outputs/apk/androidTest/release/app-release-androidTest.apk > validation/test-signature.txt
+          diff <(grep 'certificate SHA-256 digest' validation/candidate-signature.txt) <(grep 'certificate SHA-256 digest' validation/test-signature.txt)
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Verify signed upgrade, 48 forms, offline world rendering and progress
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install "$RUNNER_TEMP/previous.apk"
+            adb install app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+            adb shell am instrument -w -r -e class com.pixubi.game.HangarImportDeviceTest#seedUpgradeFixture com.pixubi.game.stable.test/androidx.test.runner.AndroidJUnitRunner | tee validation/seed-test.txt
+            grep -F 'OK (1 test)' validation/seed-test.txt
+            adb install -r validation/PIXUBI-Hangar-test.apk
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell am instrument -w -r -e class com.pixubi.game.HangarImportDeviceTest#verifyUpgradeAndAll48Forms com.pixubi.game.stable.test/androidx.test.runner.AndroidJUnitRunner | tee validation/upgrade-test.txt
+            grep -F 'OK (1 test)' validation/upgrade-test.txt
+            adb pull /sdcard/Android/data/com.pixubi.game.stable/files/hangar-verification validation/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Hangar-48-validation
+          path: |
+            validation/
+            app/build/reports/tests/
+            app/build/reports/lint-results-debug.html
+      - name: Publish verified test download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=v0.99.42-hangar-test.1
+          gh release create "$TAG" validation/PIXUBI-Hangar-test.apk --prerelease --latest=false --target "$GITHUB_SHA" --title 'PIXUBI · 12 robots / 48 forms · Android test' --notes 'Signed Android test: 12 additive web character IDs, 48 original portraits and all 24 Sova flight frames. Requires passing unit tests, lint, offline Android rendering of all 48 forms, and install -r from signed version 166 preserving 15 progress stores. Original IDs and renderers retained. ESP32, SD and website unchanged.'

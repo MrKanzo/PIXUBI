@@ -133,6 +133,7 @@ private fun DrawScope.worldForeground(series:RobotSeries,phase:Float,a:Color){
             RobotSeries.KAGE->{drawOval(a.copy(alpha=alpha*.28f),Offset(x-10f,y+18f),Size(20f,5f))}
             RobotSeries.GLITCH,RobotSeries.NEXUS->{drawRect(a.copy(alpha=alpha),Offset(x,y),Size(1.1f,.6f));drawLine(a.copy(alpha=alpha*.65f),Offset(x,y),Offset(x,y-3f),.20f)}
             RobotSeries.SYMBIONT,RobotSeries.MYCELIA->{drawCircle(a.copy(alpha=alpha*.3f),1.6f,Offset(x,y));drawCircle(a.copy(alpha=alpha),.42f,Offset(x,y))}
+            else->{drawCircle(a.copy(alpha=alpha*.3f),1.4f,Offset(x,y))}
         }
     }
 }

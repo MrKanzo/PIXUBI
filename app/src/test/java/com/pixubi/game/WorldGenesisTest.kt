@@ -18,7 +18,7 @@ class WorldGenesisTest{
     }
     @Test fun randomBirthKeepsItsOriginalRareColorAndSeries(){
         val seeds=(0..1000).map{GenesisRules.create(null,Random(it))}
-        assertEquals(RobotSeries.entries.toSet(),seeds.map{it.series}.toSet())
+        assertEquals(RobotSeries.original.toSet(),seeds.map{it.series}.toSet())
         assertTrue(seeds.all{it.mystery})
         val rare=seeds.first{it.rare}
         val p=WorldRules.adoptGenesis(rare.copy(energy=100,careMask=7).hatch().rename("Gold"),1000L)!!

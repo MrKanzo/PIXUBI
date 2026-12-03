@@ -11,6 +11,7 @@ internal object WorldCatalog{
         RobotSeries.NEXUS->WorldSeriesInfo("Квантовий інтелект","Потужне обчислювальне ядро та енергоменеджмент.","Свідомість, яка виникла всередині квантового ядра.",Region.LAKES)
         RobotSeries.SYMBIONT->WorldSeriesInfo("Біомеханічний хижак","Масивні передні лапи, атака та міцний корпус.","Органічний код злився з механічним каркасом у безодні.",Region.DESERT)
         RobotSeries.MYCELIA->WorldSeriesInfo("Біосинтетичний організм","Енергоефективність та відновлення корпусу.","Мережа спор навчилася створювати власні механічні структури.",Region.FOREST)
+        else->HangarCatalog.info(series)
     }
     fun audio(series:RobotSeries)=info(series).soundtrack
     fun unlocked(p:WorldPet,tier:RobotTier)=tier.ordinal<=p.tier.ordinal

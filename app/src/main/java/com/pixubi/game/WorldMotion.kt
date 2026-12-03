@@ -5,7 +5,7 @@ import kotlin.math.*
 internal enum class WorldFx { NONE, CHARGE, REPAIR, SYNC, CONTACT, EVOLVE }
 internal data class WorldMotionStyle(val idle:Int,val walk:Int,val run:Int,val lean:Float)
 internal object WorldMotion{
-    fun style(s:RobotSeries)=when(s){
+    fun style(s:RobotSeries):WorldMotionStyle=when(s){
         RobotSeries.CLASSIC->WorldMotionStyle(3500,1050,590,1.2f)
         RobotSeries.COMPANION->WorldMotionStyle(2900,870,530,2.0f)
         RobotSeries.KAGE->WorldMotionStyle(4200,740,410,.65f)
@@ -14,6 +14,7 @@ internal object WorldMotion{
         RobotSeries.NEXUS->WorldMotionStyle(4400,1020,640,.55f)
         RobotSeries.SYMBIONT->WorldMotionStyle(3300,1200,540,1.6f)
         RobotSeries.MYCELIA->WorldMotionStyle(3700,1100,630,2.2f)
+        else->style(s.mechanics)
     }
     fun period(s:RobotSeries,action:RobotAction):Int=when(action){
         RobotAction.IDLE->style(s).idle

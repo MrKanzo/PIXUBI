@@ -188,14 +188,14 @@ internal fun PixubiWorldScreen(onSettings:()->Unit,onSeries:(RobotSeries)->Unit,
                     }}
                 }
             }else if(page=="archive"){
-                Text("Архів серій · 8 серій / 40 форм",style=MaterialTheme.typography.titleLarge)
+                Text("Архів серій · ${RobotSeries.entries.size} серій / ${RobotSeries.original.size*RobotTier.entries.size+HangarCatalog.bindings.size*HangarCatalog.tiers.size} форм",style=MaterialTheme.typography.titleLarge)
                 Text("Твоя активована серія: ${p.series.title}. Інші серії доступні як довідник.")
                 Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
                     RobotSeries.entries.forEach{s->FilterChip(archiveSeries==s,{archiveSeries=s;archiveTier=RobotTier.MK1},label={Text(s.title)})}
                 }
                 val info=WorldCatalog.info(archiveSeries)
                 Text(info.role,style=MaterialTheme.typography.titleMedium);Text(info.description);Text(info.origin)
-                RobotTier.entries.forEach{tier->
+                (if(archiveSeries.webId==null)RobotTier.entries else HangarCatalog.tiers).forEach{tier->
                     val unlocked=devMode||(archiveSeries==p.series&&WorldCatalog.unlocked(p,tier))
                     OutlinedButton(onClick={archiveTier=tier},enabled=unlocked||tier==RobotTier.MK1,modifier=Modifier.fillMaxWidth()){
                         Text(tier.title+" · рівень "+tier.requiredLevel+if(unlocked)" ✓" else if(tier==RobotTier.MK1)" · довідник" else " · заблоковано")

@@ -81,8 +81,8 @@ internal object SpeechLibrary {
     fun choices(series:RobotSeries,event:SpeechEvent):List<String>{
         val base=events.getValue(event)
         return when(event){
-            SpeechEvent.IDLE,SpeechEvent.HOME,SpeechEvent.STATS,SpeechEvent.ARCHIVE,SpeechEvent.PROFILE->base+personality.getValue(series)
-            SpeechEvent.BATTLE,SpeechEvent.ATTACK,SpeechEvent.SKILL,SpeechEvent.ENEMY->base+combat.getValue(series)
+            SpeechEvent.IDLE,SpeechEvent.HOME,SpeechEvent.STATS,SpeechEvent.ARCHIVE,SpeechEvent.PROFILE->base+personality.getValue(series.mechanics)
+            SpeechEvent.BATTLE,SpeechEvent.ATTACK,SpeechEvent.SKILL,SpeechEvent.ENEMY->base+combat.getValue(series.mechanics)
             else->base
         }
     }

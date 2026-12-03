@@ -1,0 +1,997 @@
+{
+  "schemaVersion": 1,
+  "packageId": "pixubi.web-hangar",
+  "packageVersion": "1.0.0",
+  "sourceCommit": "fc6dec75309a286598ee7dfdb60828b19f80e6ce",
+  "sourceArchiveSha256": "4ebecf7a4f6ba3edb00542dfb4ac0eeca09468c184928ed55d20ac5c076d42d1",
+  "androidBindings": {
+    "sai": "SAI",
+    "vira": "VIRA",
+    "shum": "SHUM",
+    "sova": "SOVA",
+    "plyushch": "PLYUSHCH",
+    "mavka": "MAVKA",
+    "karto": "KARTO",
+    "lira": "LIRA",
+    "kliuch": "KLIUCH",
+    "bast": "BAST",
+    "arka": "ARKA",
+    "bit": "BIT"
+  },
+  "characters": [
+    {
+      "id": "sai",
+      "name": "Сай-9",
+      "motion": "agile",
+      "role": "Кіберніндзя · дуелянт",
+      "trait": "Рахує секунди й запасні виходи; про турботу говорить так, ніби просто перевіряє периметр.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Нитка",
+          "description": "Низька бойова стійка, обмотані передпліччя й один дугоподібний клинок.",
+          "image": "images/sai/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Вулична тінь",
+          "description": "Другий клинок на поясі й посилені кріплення на рукавицях.",
+          "image": "images/sai/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Клинок дощу",
+          "description": "Вітровий шарф, нові нагрудні пластини й гостріші плечі.",
+          "image": "images/sai/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Нічний протокол",
+          "description": "Піднятий спинний стабілізатор і подовжені клинки.",
+          "image": "images/sai/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "vira",
+      "name": "Віра-Люкс",
+      "motion": "agile",
+      "role": "Кіберніндзя · снайперка",
+      "trait": "Любить красиві відблиски й точні кути; навіть програш оцінює як кадр, який можна перезняти.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Іскра візора",
+          "description": "Вузький оптичний візор, легкий корпус і довгий прицільний модуль.",
+          "image": "images/vira/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Промінь",
+          "description": "Корпус вкривають наплічні відбивачі, ззаду з’являються полотнища плаща.",
+          "image": "images/vira/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Відблиск",
+          "description": "Довший розсічений плащ і додаткові оптичні панелі.",
+          "image": "images/vira/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Коронна лінза",
+          "description": "Велику лінзу захищає півмісяць світловодів; довгі полотнища гасять відблиски.",
+          "image": "images/vira/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "shum",
+      "name": "Шум-4",
+      "motion": "hover",
+      "role": "Дрон · розвідник",
+      "trait": "Метеоролог-перфекціоніст: будь-яку авантюру перетворює на прогноз, а винних у негоді чемно вносить до звіту.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Гвинтик",
+          "description": "Низька камера-под із двома тихими роторами.",
+          "image": "images/shum/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Квадрокрило",
+          "description": "Чотири ротори тримають рівний політ, навіть коли один ловить порив.",
+          "image": "images/shum/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Метеоролог",
+          "description": "Під корпусом розкладаються метеозонд та опори.",
+          "image": "images/shum/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Штормове око",
+          "description": "Широкий штормовий кожух прикриває оптику й ротори.",
+          "image": "images/shum/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "sova",
+      "name": "Сова-17",
+      "motion": "hover",
+      "role": "Дрон · польова підтримка",
+      "trait": "Нічна рятувальниця, яка лагодить інших раніше, ніж вони встигають сказати «я нормально».",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Лінза",
+          "description": "Тиха овальна лінза під каптуром, короткі шарнірні крила й світлова позначка рятувальника.",
+          "image": "images/sova/MK1/portrait.webp",
+          "width": 320,
+          "height": 320,
+          "flight": {
+            "frames": [
+              "images/sova/MK1/flight-000.png",
+              "images/sova/MK1/flight-001.png",
+              "images/sova/MK1/flight-002.png",
+              "images/sova/MK1/flight-003.png",
+              "images/sova/MK1/flight-004.png",
+              "images/sova/MK1/flight-005.png"
+            ],
+            "frameMillis": [
+              75,
+              75,
+              75,
+              75,
+              75,
+              75
+            ]
+          }
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Нічний політ",
+          "description": "Довші плавні крила з окремими перами та хвостовий стабілізатор для тихого чергування.",
+          "image": "images/sova/MK2/portrait.webp",
+          "width": 320,
+          "height": 320,
+          "flight": {
+            "frames": [
+              "images/sova/MK2/flight-000.png",
+              "images/sova/MK2/flight-001.png",
+              "images/sova/MK2/flight-002.png",
+              "images/sova/MK2/flight-003.png",
+              "images/sova/MK2/flight-004.png",
+              "images/sova/MK2/flight-005.png"
+            ],
+            "frameMillis": [
+              75,
+              75,
+              75,
+              75,
+              75,
+              75
+            ]
+          }
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Холодний дозор",
+          "description": "Срібні щитки захищають очі, а під крилом розкладаються два ремонтні маніпулятори.",
+          "image": "images/sova/MK3/portrait.webp",
+          "width": 320,
+          "height": 320,
+          "flight": {
+            "frames": [
+              "images/sova/MK3/flight-000.png",
+              "images/sova/MK3/flight-001.png",
+              "images/sova/MK3/flight-002.png",
+              "images/sova/MK3/flight-003.png",
+              "images/sova/MK3/flight-004.png",
+              "images/sova/MK3/flight-005.png"
+            ],
+            "frameMillis": [
+              75,
+              75,
+              75,
+              75,
+              75,
+              75
+            ]
+          }
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Полярне сяйво",
+          "description": "Крила розгортаються навколо навігаційної дуги; довгі стулки хвоста тримають дрона рівно над пораненим.",
+          "image": "images/sova/MK4/portrait.webp",
+          "width": 320,
+          "height": 320,
+          "flight": {
+            "frames": [
+              "images/sova/MK4/flight-000.png",
+              "images/sova/MK4/flight-001.png",
+              "images/sova/MK4/flight-002.png",
+              "images/sova/MK4/flight-003.png",
+              "images/sova/MK4/flight-004.png",
+              "images/sova/MK4/flight-005.png"
+            ],
+            "frameMillis": [
+              75,
+              75,
+              75,
+              75,
+              75,
+              75
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "plyushch",
+      "name": "Плющ-0",
+      "motion": "organic",
+      "role": "Симбіот · ближній бій",
+      "trait": "Допитливий технолісний симбіот, який спочатку пускає коріння, а потім питає, чи це була твоя улюблена річ.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Паросток",
+          "description": "Плавна оболонка насінини й короткі чутливі корінці.",
+          "image": "images/plyushch/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Проріст",
+          "description": "Подвійні корені охоплюють ядро з боків.",
+          "image": "images/plyushch/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Вузлова плеть",
+          "description": "Оболонка розростається в гребінь, навколо ядра з’являється крона.",
+          "image": "images/plyushch/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Зелена хвиля",
+          "description": "Довга коренева хвиля утворює арки довкола світного ядра.",
+          "image": "images/plyushch/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "mavka",
+      "name": "Мавка-Нуль",
+      "motion": "organic",
+      "role": "Симбіотка · захисниця",
+      "trait": "Захищає кожен паросток і відповідає тихо, доки хтось не назве техноліс сміттям.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Насінина",
+          "description": "Вузькі корені, шви зі сплаву та свіже листя на потилиці.",
+          "image": "images/mavka/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Кора",
+          "description": "Кора вкриває стегна, а з плечей звисають тонкі гнучкі пагони.",
+          "image": "images/mavka/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Панцир гаю",
+          "description": "Спіральні пагони утворюють міцні наплічники над листяною бронею.",
+          "image": "images/mavka/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Вузол лісу",
+          "description": "Гілляста корона й широкий листяний плащ формують зрілий силует.",
+          "image": "images/mavka/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "karto",
+      "name": "Карто",
+      "motion": "agile",
+      "role": "Дослідник · тактична розвідка",
+      "trait": "Незворушний картограф, який ставить координати навіть біля власних помилок.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Мітка",
+          "description": "Тонкі ноги й асиметрична оглядова лінза.",
+          "image": "images/karto/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Провідник",
+          "description": "Розвідник носить спинний топографічний модуль.",
+          "image": "images/karto/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Тригонометр",
+          "description": "Бічні датчики розгортаються для тріангуляції.",
+          "image": "images/karto/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Архів маршрутів",
+          "description": "Кільце датчиків формує польовий архів маршрутів.",
+          "image": "images/karto/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "lira",
+      "name": "Ліра-К",
+      "motion": "phase",
+      "role": "Дослідниця · аналітикиня",
+      "trait": "Не вірить датчикам на слово, зате вірить дивним людям настільки, щоб поставити другий експеримент.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Зонд",
+          "description": "Гранований шолом з оптикою та короткий лабораторний плащ.",
+          "image": "images/lira/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Спектрометр",
+          "description": "Підвішені сенсори розходяться навколо плечей.",
+          "image": "images/lira/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Квантова рамка",
+          "description": "Підвіски формують відкриту фазову рамку.",
+          "image": "images/lira/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Розрив фази",
+          "description": "Орбітальні сенсори з’єднуються у велику фазову клітку.",
+          "image": "images/lira/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "kliuch",
+      "name": "Ключик-12",
+      "motion": "utility",
+      "role": "Ремонтник · польовий технік",
+      "trait": "Дбайливий механік зі звичкою лагодити всіх підряд і бурчати, що це останній раз.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Гайкар",
+          "description": "Козирок майстра, короткі міцні ноги й робоча клешня.",
+          "image": "images/kliuch/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Майстер зміни",
+          "description": "На поясі й спині з’являються нові інструменти.",
+          "image": "images/kliuch/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Мобільний цех",
+          "description": "Зварювальний блок живить посилені ремонтні модулі.",
+          "image": "images/kliuch/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Ангар у валізі",
+          "description": "Дві складні руки розгортаються над плечима: ціла майстерня на ногах.",
+          "image": "images/kliuch/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "bast",
+      "name": "Бастіон-П",
+      "motion": "heavy",
+      "role": "Важкий захисник · танк",
+      "trait": "Небагатослівний вартовий, який перевіряє, чи всі пройшли, перш ніж відпустити щит.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Колона",
+          "description": "Низька важка рама, теплий візор і короткий щит на передпліччі.",
+          "image": "images/bast/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Стіна",
+          "description": "Виростають бічні пластини й високий щит із ребрами жорсткості.",
+          "image": "images/bast/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Брама",
+          "description": "Два щити підвішені по боках янтарного реактора.",
+          "image": "images/bast/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Цитадель",
+          "description": "Високі плечові вежі й два доковані щити закривають корпус як брама.",
+          "image": "images/bast/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "arka",
+      "name": "Арка-5",
+      "motion": "heavy",
+      "role": "Важка захисниця · контрудар",
+      "trait": "Ставить захист команди вище наказів і коментує помилки мовою заводської інструкції.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Каркас",
+          "description": "Важка рама, гідравлічні рукавиці й червоні смуги під візором.",
+          "image": "images/arka/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Два щити",
+          "description": "Два незалежні щити на шарнірах прикривають різні боки.",
+          "image": "images/arka/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Сторожова арка",
+          "description": "Щити розгортаються ширше й беруть на себе удари з країв.",
+          "image": "images/arka/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Червоний купол",
+          "description": "Червоний купол з’єднує щити в дугу для захисту загону.",
+          "image": "images/arka/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    },
+    {
+      "id": "bit",
+      "name": "Біт-Мара",
+      "motion": "phase",
+      "role": "Цифрова істота · аномалія",
+      "trait": "Багатоголоса аномалія, яка монтує світ як відеозапис і часом сперечається зі своїм кадром із майбутнього.",
+      "forms": [
+        {
+          "tierId": "MK1",
+          "webStageIndex": 0,
+          "name": "Артефакт",
+          "description": "Перший уламок сигналу тримає просту маску.",
+          "image": "images/bit/MK1/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK2",
+          "webStageIndex": 1,
+          "name": "Хибний кадр",
+          "description": "Цифрові хвости повторюють силует із запізненням.",
+          "image": "images/bit/MK2/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK3",
+          "webStageIndex": 2,
+          "name": "Відлуння",
+          "description": "Відлуння обертається навколо розірваної орбіти.",
+          "image": "images/bit/MK3/portrait.webp",
+          "width": 416,
+          "height": 416
+        },
+        {
+          "tierId": "MK4",
+          "webStageIndex": 3,
+          "name": "Множина мар",
+          "description": "Три кадри накладаються один на одного, залишаючи окремі краї.",
+          "image": "images/bit/MK4/portrait.webp",
+          "width": 416,
+          "height": 416
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path": "images/arka/MK1/portrait.webp",
+      "size": 33980,
+      "sha256": "8190a941f6a505bfb0ac0ad75e8cf76e3a541a5487673ccbb1454ded31d6a595"
+    },
+    {
+      "path": "images/arka/MK2/portrait.webp",
+      "size": 56078,
+      "sha256": "c5b07e0194d8057ae8a3bc46fbbb0d9d0ebc3c7dd2f0137a900e3fa332cb1d16"
+    },
+    {
+      "path": "images/arka/MK3/portrait.webp",
+      "size": 58700,
+      "sha256": "335c58cd9c992fbc7dae51bed572ea3082d90266b67ea1c74c09c8b9c1bc821a"
+    },
+    {
+      "path": "images/arka/MK4/portrait.webp",
+      "size": 66756,
+      "sha256": "fb60fbd318e3b23b3e688428f01bd31e156065b6618161c86de6c5d33c05ef7a"
+    },
+    {
+      "path": "images/bast/MK1/portrait.webp",
+      "size": 54426,
+      "sha256": "2c8a351f7d1b86a1a6ec2a413c0b816567eed9cd36782e1a8df0ff00802d8823"
+    },
+    {
+      "path": "images/bast/MK2/portrait.webp",
+      "size": 62516,
+      "sha256": "2b02a1db17151e49efd4ea9d8adf2818ec19bab9ad4d0d2b880f53a4e996c745"
+    },
+    {
+      "path": "images/bast/MK3/portrait.webp",
+      "size": 56910,
+      "sha256": "3fe96a4af841b19d81abdefc21859580f094de7411e84b5e6d226943a9fe5c1f"
+    },
+    {
+      "path": "images/bast/MK4/portrait.webp",
+      "size": 59574,
+      "sha256": "733ec03c5c570984b000d37700719250415cc2cd7bba78f516c93dc2da2ce1f0"
+    },
+    {
+      "path": "images/bit/MK1/portrait.webp",
+      "size": 53378,
+      "sha256": "b4fe53db549abc66c2cdd4ffcc415a969799b0a875f261178c9530e37fa259ec"
+    },
+    {
+      "path": "images/bit/MK2/portrait.webp",
+      "size": 62914,
+      "sha256": "1b93959bb8ae616b8bf97c66ef6e8cb9b2e6e52ffd239c0744eeecf9e6dfc9f0"
+    },
+    {
+      "path": "images/bit/MK3/portrait.webp",
+      "size": 64732,
+      "sha256": "305c0b22675d76afb119dad0ed54ade135cd54efdafd0aee3dc38cbedf220c7d"
+    },
+    {
+      "path": "images/bit/MK4/portrait.webp",
+      "size": 71764,
+      "sha256": "66e012b148542849a48eca78592bc58c24bcd9fc3ed043a3ba941c3f423b1162"
+    },
+    {
+      "path": "images/karto/MK1/portrait.webp",
+      "size": 37164,
+      "sha256": "887edffeb40eda0f52f56f6e639542bafa91b7783199a34a66c2226e7d20e4de"
+    },
+    {
+      "path": "images/karto/MK2/portrait.webp",
+      "size": 49890,
+      "sha256": "ec50b4fa413fa32d4a0bbf86f905a05213df274916c90ae446e41defafc0c78c"
+    },
+    {
+      "path": "images/karto/MK3/portrait.webp",
+      "size": 52026,
+      "sha256": "3270ebc5dffbf8d5d7cd6f880e8131e623a385c83f320634cb23cafc0191ae3f"
+    },
+    {
+      "path": "images/karto/MK4/portrait.webp",
+      "size": 48890,
+      "sha256": "c08c31971f986598c76c0ff3fa41637f10c8bdca24ae926454028cf51c2c6597"
+    },
+    {
+      "path": "images/kliuch/MK1/portrait.webp",
+      "size": 58252,
+      "sha256": "09f9bacc75f0115c4d4dc517751e8c91c2f73061858264b5eedc3a05dc60e083"
+    },
+    {
+      "path": "images/kliuch/MK2/portrait.webp",
+      "size": 54390,
+      "sha256": "f000a1c44942514def235aa0c4e7c5a398aaf1720d29a0ad67abbc73255311c2"
+    },
+    {
+      "path": "images/kliuch/MK3/portrait.webp",
+      "size": 59076,
+      "sha256": "89c47883219e02b682d0039eceb823b98cafee7e990152bcc7b6fce75dba8f33"
+    },
+    {
+      "path": "images/kliuch/MK4/portrait.webp",
+      "size": 65556,
+      "sha256": "ec6149160921f23562cc8e006458fb81f94291b91d61691ba9a2893325b41ee7"
+    },
+    {
+      "path": "images/lira/MK1/portrait.webp",
+      "size": 38332,
+      "sha256": "a9c2b040f6f4b2c14683f47cb2e9420aa5e157dc16db590ea3545e3e677ff2f5"
+    },
+    {
+      "path": "images/lira/MK2/portrait.webp",
+      "size": 48906,
+      "sha256": "162a8beb4a1bcf1ed8ee63d0d093b476fc0ac2f27cdedf8dee745561167bf809"
+    },
+    {
+      "path": "images/lira/MK3/portrait.webp",
+      "size": 50414,
+      "sha256": "ea4285b0711a691ad1ba661f812e70e07032fbf03b37b33969c76dc1cd48709d"
+    },
+    {
+      "path": "images/lira/MK4/portrait.webp",
+      "size": 73044,
+      "sha256": "975acd2020a5a92323b949210010e64c9d02f8fdf8fe85d0b9be79f2a48b95ec"
+    },
+    {
+      "path": "images/mavka/MK1/portrait.webp",
+      "size": 31974,
+      "sha256": "3c208835d496ae87948ad4bc24c900c94533ae8e14b3283ca3b2bb428002f83f"
+    },
+    {
+      "path": "images/mavka/MK2/portrait.webp",
+      "size": 41568,
+      "sha256": "32088ea52f5439e94f1321b3eda9410cb32361f4fca88b9e9c4fd9afbbe54876"
+    },
+    {
+      "path": "images/mavka/MK3/portrait.webp",
+      "size": 35872,
+      "sha256": "99de45391991625a865ae3fbaefc64aaf3b4742f39ae733687e693cec105a855"
+    },
+    {
+      "path": "images/mavka/MK4/portrait.webp",
+      "size": 51282,
+      "sha256": "7e063b076dd4b16b8f8f241fd7edfe80a92cb705d3dc431a7063ae39bdfe1bc3"
+    },
+    {
+      "path": "images/plyushch/MK1/portrait.webp",
+      "size": 52422,
+      "sha256": "d95cd73151e752bf556f22dbc2a98a0d89560d2cba2a395088da95a2e55b4489"
+    },
+    {
+      "path": "images/plyushch/MK2/portrait.webp",
+      "size": 39810,
+      "sha256": "58a17fa68691045e163c0cb3b6676927711b11ea0c31a6be786af6284ff012e1"
+    },
+    {
+      "path": "images/plyushch/MK3/portrait.webp",
+      "size": 54688,
+      "sha256": "40b32b5b2a9a9e93486f89318cd49a6e4ed6e6ddec288c8d09861afb74908114"
+    },
+    {
+      "path": "images/plyushch/MK4/portrait.webp",
+      "size": 78118,
+      "sha256": "68a0d72820f6c617a96b952508181d9773f650ffb12e758c906afc7dde34744d"
+    },
+    {
+      "path": "images/sai/MK1/portrait.webp",
+      "size": 40972,
+      "sha256": "ea5454c5ddfc69d5d47e14d19218ffc4341519415bfeac2c08d2c020585a8ad3"
+    },
+    {
+      "path": "images/sai/MK2/portrait.webp",
+      "size": 43732,
+      "sha256": "44dd0e7f0b4a2da5314512ba3089daaf0f7934d710742ad0f40955ac97750e26"
+    },
+    {
+      "path": "images/sai/MK3/portrait.webp",
+      "size": 46566,
+      "sha256": "6e1788f377b2482c10a2ea5e9210e64acc8fd2cfd6014179858864fb4609ff95"
+    },
+    {
+      "path": "images/sai/MK4/portrait.webp",
+      "size": 63628,
+      "sha256": "19256e9e3335260fe72cc0bb5619b23f8e2e8d35867b5afefdc0ec67ccfa41fa"
+    },
+    {
+      "path": "images/shum/MK1/portrait.webp",
+      "size": 30214,
+      "sha256": "cbc2e4d093c6d5718e9c6b829444a3467dc89c5f43a5cde737a20459a7061b76"
+    },
+    {
+      "path": "images/shum/MK2/portrait.webp",
+      "size": 41688,
+      "sha256": "c2d194ff702557d8defcb5ab2089862c4cb1437eb147517803f50236d56e8147"
+    },
+    {
+      "path": "images/shum/MK3/portrait.webp",
+      "size": 50676,
+      "sha256": "365b2b50e7b14d3e7797415d473ac112e909ce857024ec6ec916afa54c9ef7ac"
+    },
+    {
+      "path": "images/shum/MK4/portrait.webp",
+      "size": 37652,
+      "sha256": "be97369df77280122a68f9d0ab145c811e76dd825d8cbf84ff34ea459f34af74"
+    },
+    {
+      "path": "images/sova/MK1/flight-000.png",
+      "size": 49634,
+      "sha256": "0008adc4a8c85d9be5aaf5dbe540ddd00c382d58d100fcb1e04b4ab92c2b71c2"
+    },
+    {
+      "path": "images/sova/MK1/flight-001.png",
+      "size": 50595,
+      "sha256": "bab178f5f83ba1ce367439728935e00af079cbd9aa1cbc64b3c5093232e906f3"
+    },
+    {
+      "path": "images/sova/MK1/flight-002.png",
+      "size": 50878,
+      "sha256": "9e5c3f1b7f8cb2b7de2b5c5cfc749c7aa9d15c84dd3f9598692a6d9bcf79bf31"
+    },
+    {
+      "path": "images/sova/MK1/flight-003.png",
+      "size": 50364,
+      "sha256": "bd24285706e116e6a3dab0532fed728e9ad2432b73cfef3616ef711c2a5f8c45"
+    },
+    {
+      "path": "images/sova/MK1/flight-004.png",
+      "size": 48774,
+      "sha256": "dfa380cee4261d617ed6db764d8fd4c67871e23e0988a3bde787e234c5b1d2b1"
+    },
+    {
+      "path": "images/sova/MK1/flight-005.png",
+      "size": 47920,
+      "sha256": "6ecde9ae265f96da279c76df65c47dd71bff37ae1da4d43d1aadc96eccd01958"
+    },
+    {
+      "path": "images/sova/MK1/portrait.webp",
+      "size": 7498,
+      "sha256": "091d1783368070302a4f68e45f76e8eaa6fb1e0db146a137483d506f55f915c8"
+    },
+    {
+      "path": "images/sova/MK2/flight-000.png",
+      "size": 64337,
+      "sha256": "8218acdf0f1e939080f599ecd99c0b20250431a8f54c8e966436c0b1529d3ad3"
+    },
+    {
+      "path": "images/sova/MK2/flight-001.png",
+      "size": 64411,
+      "sha256": "ef1b2c4fbcbd1493dc706a296c8f498fb97613fb1d73f7c5f3d4003a1fc88280"
+    },
+    {
+      "path": "images/sova/MK2/flight-002.png",
+      "size": 64123,
+      "sha256": "8e0cc550447620b147e1c4e9d4882261013d0513a091dbd58fa206365c1dd270"
+    },
+    {
+      "path": "images/sova/MK2/flight-003.png",
+      "size": 64339,
+      "sha256": "8d52288a2b1dd2336d2068f9d629e908c9d35840b2e1adcd9c6b60ccdc53e277"
+    },
+    {
+      "path": "images/sova/MK2/flight-004.png",
+      "size": 63178,
+      "sha256": "de310092de44f544c36d48d44fe9a3aef1b201d6080e34665a2f45bbdd9a3c00"
+    },
+    {
+      "path": "images/sova/MK2/flight-005.png",
+      "size": 61908,
+      "sha256": "49ef58e5d6266cb5900f17808a7daca44d12c650e7a9d94a3d8d0fd8237cf419"
+    },
+    {
+      "path": "images/sova/MK2/portrait.webp",
+      "size": 9798,
+      "sha256": "714b3bc791959322f013fa0d250789c460417e67705c014d62df40fbdd7160cf"
+    },
+    {
+      "path": "images/sova/MK3/flight-000.png",
+      "size": 80931,
+      "sha256": "45ea67dd4a99af7101b971d71793f3dce73af8662104bce5d2f76d703485c067"
+    },
+    {
+      "path": "images/sova/MK3/flight-001.png",
+      "size": 81848,
+      "sha256": "37b961fca546616967c0bfd6ca929b0c196b79e440fe5c699ab52f01e8e99fcd"
+    },
+    {
+      "path": "images/sova/MK3/flight-002.png",
+      "size": 82706,
+      "sha256": "d7ebb33f9f302dd4309f478f024836f1e95a572b32850c43226360a814a181a9"
+    },
+    {
+      "path": "images/sova/MK3/flight-003.png",
+      "size": 82327,
+      "sha256": "783137b42f39087bfd68a077e027c7961195956cec807af0404269f25d103e71"
+    },
+    {
+      "path": "images/sova/MK3/flight-004.png",
+      "size": 79001,
+      "sha256": "254a7c65dee4455ac607fa6a702845a4ffe8465486225ebfa112e6c55a2da53a"
+    },
+    {
+      "path": "images/sova/MK3/flight-005.png",
+      "size": 79972,
+      "sha256": "0dc485c985d8aa1a5b337eeb724458e60f8eda933160ad3723d408953b88e74f"
+    },
+    {
+      "path": "images/sova/MK3/portrait.webp",
+      "size": 12512,
+      "sha256": "6179454bdf630709754ac94c014c6e33bf122f76773ccebb47de9422cceaaeb0"
+    },
+    {
+      "path": "images/sova/MK4/flight-000.png",
+      "size": 99469,
+      "sha256": "186883b0d957aa9da31886786c343cc83da3e70d369a43e789e2e274fc50e789"
+    },
+    {
+      "path": "images/sova/MK4/flight-001.png",
+      "size": 100396,
+      "sha256": "a717d83194db962e7692db088ceb61870ce6e0ce5579f666430a06395e215f6e"
+    },
+    {
+      "path": "images/sova/MK4/flight-002.png",
+      "size": 100695,
+      "sha256": "4a3600573fb0d32a1196ce34f1b7098e895f8bb721da6983dd769f419dc16ff3"
+    },
+    {
+      "path": "images/sova/MK4/flight-003.png",
+      "size": 100448,
+      "sha256": "58b7f4cd167e65befdfdc7e9b6530c90c4e88f26965da10a13e84be8747b1f0f"
+    },
+    {
+      "path": "images/sova/MK4/flight-004.png",
+      "size": 101012,
+      "sha256": "248db6e414c2fc72158d4b7e20256a7884aac8b3432ba4331bf0d4f9c9795eea"
+    },
+    {
+      "path": "images/sova/MK4/flight-005.png",
+      "size": 98914,
+      "sha256": "ea30c885a390ebe8af9007d1afd41c48463cfb22fce1e52534ffeee4420961e2"
+    },
+    {
+      "path": "images/sova/MK4/portrait.webp",
+      "size": 16406,
+      "sha256": "17f2dca4b2db0a8d677d12a02cc4ce21aba17da9d923f1b5ce0618947bcd4418"
+    },
+    {
+      "path": "images/vira/MK1/portrait.webp",
+      "size": 29608,
+      "sha256": "b290587d0920a5c01ab6449812e3fdb06146b7845007c7ffeec688995aba8365"
+    },
+    {
+      "path": "images/vira/MK2/portrait.webp",
+      "size": 40794,
+      "sha256": "75c0675e404599a05a8e65ec14f6b2ad52a0465f68c12635e94ee774949ed67a"
+    },
+    {
+      "path": "images/vira/MK3/portrait.webp",
+      "size": 58942,
+      "sha256": "dad75a1b69a40b69bdf3d1f2221f72fee11eca3116cef2a6dba58cc9600a893c"
+    },
+    {
+      "path": "images/vira/MK4/portrait.webp",
+      "size": 52870,
+      "sha256": "4132775226eebbf5f7c497db15b97bb974cfc071d0cb3024619f85ed7459161f"
+    }
+  ]
+}

@@ -27,7 +27,7 @@ internal data class WorldPet(val series:RobotSeries,val skin:RobotSkin,val name:
 }
 internal data class WorldOffer(val gear:RobotGear,val price:Int,val level:Int)
 internal object WorldRules{
-    fun innate(s:RobotSeries)=when(s){
+    fun innate(s:RobotSeries):RobotStats=when(s){
         RobotSeries.CLASSIC->RobotStats(durability=10,defense=5)
         RobotSeries.COMPANION->RobotStats(energy=15,intelligence=5)
         RobotSeries.KAGE->RobotStats(speed=15,attack=5)
@@ -36,6 +36,7 @@ internal object WorldRules{
         RobotSeries.NEXUS->RobotStats(intelligence=22,energy=5)
         RobotSeries.SYMBIONT->RobotStats(attack=14,durability=12)
         RobotSeries.MYCELIA->RobotStats(energy=12,durability=10)
+        else->innate(s.mechanics)
     }
     val shop=RobotGear.entries.map{g->
         when(g){

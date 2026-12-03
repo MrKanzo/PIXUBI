@@ -54,7 +54,7 @@ private fun GenesisVessel(s:GenesisState,phase:Float,opening:Float,modifier:Modi
                     }}
                     drawCircle(energy,4f,Offset(0f,10f))
                     drawArc(energy,-160f,240f,false,Offset(-9f,-18f),Size(18f,18f),style=Stroke(3f))
-                }else when(s.series){
+                }else when(s.series.mechanics){
                     RobotSeries.CLASSIC->{
                         for(side in listOf(-1f,1f))scale(side,1f,Offset.Zero){translate(open*53f,-open*12f){
                             shell("M 0 -65 L 54 -39 L 54 37 L 0 65 L 0 25 L 16 14 L 16 -15 L 0 -25 Z",a)
@@ -126,6 +126,7 @@ private fun GenesisVessel(s:GenesisState,phase:Float,opening:Float,modifier:Modi
                         }}
                         for(i in 0..11){val t=i*1.7f+phase*6.28f;drawRect(energy,Offset(cos(t)*(50f+open*25f),sin(t)*(65f+open*16f)),Size(3f+(i%3),4f))}
                     }
+                    else->Unit
                 }
                 if(open>0f)for(i in 0..15){
                     val t=i*2f+phase*6.28f;val r=20f+open*75f

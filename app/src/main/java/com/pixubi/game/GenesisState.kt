@@ -19,13 +19,13 @@ internal data class GenesisState(val series:RobotSeries,val skin:RobotSkin,val t
 internal object GenesisRules {
     fun create(series:RobotSeries?,random:Random=Random.Default):GenesisState{
         val mystery=series==null
-        val chosen=series?:RobotSeries.entries.random(random)
+        val chosen=series?:RobotSeries.original.random(random)
         val rare=mystery&&random.nextInt(100)<8
         val normal=RobotSkin.entries.filter{it!=RobotSkin.GOLD}
         val skin=if(rare)RobotSkin.GOLD else normal.random(random)
         return GenesisState(chosen,skin,GenesisTrait.entries.random(random),mystery,rare=rare)
     }
-    fun vessel(s:RobotSeries)=when(s){
+    fun vessel(s:RobotSeries):String=when(s){
         RobotSeries.CLASSIC->"PIXU CUBE · куб"
         RobotSeries.COMPANION->"PIXU ORB · сфера"
         RobotSeries.KAGE->"PIXU POD · капсула"
@@ -34,6 +34,7 @@ internal object GenesisRules {
         RobotSeries.NEXUS->"PIXU QUANTUM · квантове ядро"
         RobotSeries.SYMBIONT->"PIXU SPORE · біомеханічна спора"
         RobotSeries.MYCELIA->"PIXU COCOON · живий енергетичний кокон"
+        else->vessel(s.mechanics)
     }
 }
 internal object GenesisStorage{

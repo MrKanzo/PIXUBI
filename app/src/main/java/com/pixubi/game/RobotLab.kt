@@ -975,6 +975,10 @@ internal fun RobotPreview(view:RobotView, action:RobotAction, face:RobotFace, lo
 @Composable
 private fun RobotPreviewVisual(view:RobotView, action:RobotAction, face:RobotFace, loadout:RobotLoadout,
                           phase:Float, showSockets:Boolean, modifier:Modifier) {
+    if(loadout.series.webId!=null) {
+        HangarRobotPreview(view,action,loadout,phase,modifier)
+        return
+    }
     if(loadout.series==RobotSeries.MYCELIA) {
         MyceliaPreview(view,action,face,loadout,phase,showSockets,modifier)
         return
@@ -1074,7 +1078,8 @@ internal fun RobotLab(onBack:()->Unit) {
     var nexusSkin by remember(context){mutableStateOf(RobotLabStorage.loadNexusSkin(context))}
     var symbiontSkin by remember(context){mutableStateOf(RobotLabStorage.loadSymbiontSkin(context))}
     var myceliaSkin by remember(context){mutableStateOf(RobotLabStorage.loadMyceliaSkin(context))}
-    val skin=when(series){RobotSeries.CLASSIC->classicSkin;RobotSeries.COMPANION->companionSkin;RobotSeries.KAGE->ninjaSkin;RobotSeries.GLITCH->glitchSkin;RobotSeries.VALKYRIE->valkyrieSkin;RobotSeries.NEXUS->nexusSkin;RobotSeries.SYMBIONT->symbiontSkin;RobotSeries.MYCELIA->myceliaSkin}
+    var hangarSkin by remember { mutableStateOf(RobotSkin.CYAN) }
+    val skin=when(series){RobotSeries.CLASSIC->classicSkin;RobotSeries.COMPANION->companionSkin;RobotSeries.KAGE->ninjaSkin;RobotSeries.GLITCH->glitchSkin;RobotSeries.VALKYRIE->valkyrieSkin;RobotSeries.NEXUS->nexusSkin;RobotSeries.SYMBIONT->symbiontSkin;RobotSeries.MYCELIA->myceliaSkin;else->hangarSkin}
     var selectedSlot by remember { mutableStateOf(RobotSlot.HEAD) }
     var progress by remember(context) { mutableStateOf(RobotProgressStorage.load(context)) }
     LaunchedEffect(progress){RobotProgressStorage.save(context,progress)}
@@ -1107,6 +1112,7 @@ internal fun RobotLab(onBack:()->Unit) {
                 RobotSeries.NEXUS->nexusSkin=newborn.skin
                 RobotSeries.SYMBIONT->symbiontSkin=newborn.skin
                 RobotSeries.MYCELIA->myceliaSkin=newborn.skin
+                else->hangarSkin=newborn.skin
             }
             tier=RobotTier.MK1;view=RobotView.FRONT;action=RobotAction.WAVE;face=RobotFace.HAPPY;phase=0f;running=true
             genesis=false
@@ -1147,7 +1153,7 @@ internal fun RobotLab(onBack:()->Unit) {
             }
         }
         val chassis=RobotChassisCatalog.of(tier)
-        Text(when(series){RobotSeries.COMPANION->CompanionCatalog.of(tier).title+" · Companion"; RobotSeries.KAGE->KageCatalog.of(tier).title+" · PX-N7 KAGE";RobotSeries.GLITCH->GlitchCatalog.of(tier).title+" · PX-C9 GLITCH";RobotSeries.VALKYRIE->ValkyrieCatalog.of(tier).title+" · PX-V7 VALKYRIE";RobotSeries.NEXUS->NexusCatalog.of(tier).title+" · PX-AI NEXUS";RobotSeries.SYMBIONT->SymbiontCatalog.of(tier).title+" · PX-BIO SYMBIONT";RobotSeries.MYCELIA->MyceliaCatalog.of(tier).title+" · PX-BIO MYCELIA";RobotSeries.CLASSIC->chassis.title+" · "+chassis.description},style=MaterialTheme.typography.bodyMedium)
+        Text(when(series){RobotSeries.COMPANION->CompanionCatalog.of(tier).title+" · Companion"; RobotSeries.KAGE->KageCatalog.of(tier).title+" · PX-N7 KAGE";RobotSeries.GLITCH->GlitchCatalog.of(tier).title+" · PX-C9 GLITCH";RobotSeries.VALKYRIE->ValkyrieCatalog.of(tier).title+" · PX-V7 VALKYRIE";RobotSeries.NEXUS->NexusCatalog.of(tier).title+" · PX-AI NEXUS";RobotSeries.SYMBIONT->SymbiontCatalog.of(tier).title+" · PX-BIO SYMBIONT";RobotSeries.MYCELIA->MyceliaCatalog.of(tier).title+" · PX-BIO MYCELIA";RobotSeries.CLASSIC->chassis.title+" · "+chassis.description;else->series.title+" · "+HangarCatalog.tierId(tier)},style=MaterialTheme.typography.bodyMedium)
         Text(when {
             tier==RobotTier.OMEGA -> "Секретна форма · лише особливі досягнення (умови ще не визначені)"
             RobotChassisCatalog.unlocked(tier,progress.level)->"Доступний за рівнем"
@@ -1217,7 +1223,7 @@ internal fun RobotLab(onBack:()->Unit) {
         Text("Скін · колір акцентів")
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             RobotSkin.entries.forEach { s ->
-                FilterChip(selected=skin==s,onClick={when(series){RobotSeries.COMPANION->companionSkin=s;RobotSeries.KAGE->ninjaSkin=s;RobotSeries.GLITCH->glitchSkin=s;RobotSeries.VALKYRIE->valkyrieSkin=s;RobotSeries.NEXUS->nexusSkin=s;RobotSeries.SYMBIONT->symbiontSkin=s;RobotSeries.MYCELIA->myceliaSkin=s;RobotSeries.CLASSIC->classicSkin=s}},label={Text(s.title)})
+                FilterChip(selected=skin==s,onClick={when(series){RobotSeries.COMPANION->companionSkin=s;RobotSeries.KAGE->ninjaSkin=s;RobotSeries.GLITCH->glitchSkin=s;RobotSeries.VALKYRIE->valkyrieSkin=s;RobotSeries.NEXUS->nexusSkin=s;RobotSeries.SYMBIONT->symbiontSkin=s;RobotSeries.MYCELIA->myceliaSkin=s;RobotSeries.CLASSIC->classicSkin=s;else->hangarSkin=s}},label={Text(s.title)})
             }
         }
         Row(verticalAlignment=Alignment.CenterVertically) {

@@ -24,6 +24,7 @@ internal object HabitatCatalog {
         RobotSeries.NEXUS->Habitat("06 · Квантове ядро","Цифровий простір і потоки даних",Color(0xFF080F22),Color(0xFF1D3049),Color(0xFF101C2F),Color(0xFF79D9FF))
         RobotSeries.SYMBIONT->Habitat("07 · Безодня симбіонтів","Органічні ребра, спори й темний панцир",Color(0xFF0C1013),Color(0xFF37323C),Color(0xFF211E27),Color(0xFFA3D38F))
         RobotSeries.MYCELIA->Habitat("08 · Грибний ліс","Світні гриби, туман і спорові колонії",Color(0xFF0B2228),Color(0xFF315354),Color(0xFF1D3639),Color(0xFF9BE7BB))
+        else->of(series.mechanics)
     }
 }
 
@@ -38,7 +39,7 @@ internal fun HabitatScene(series:RobotSeries,phase:Float,modifier:Modifier=Modif
             scale(size.width/100f,size.height/100f,Offset.Zero){
                 clipRect(0f,0f,100f,100f){
                     atmosphere(h,phase)
-                    when(series){
+                    when(series.mechanics){
                         RobotSeries.CLASSIC->workshop(h,phase)
                         RobotSeries.COMPANION->garden(h,phase)
                         RobotSeries.KAGE->temple(h,phase)
@@ -47,6 +48,7 @@ internal fun HabitatScene(series:RobotSeries,phase:Float,modifier:Modifier=Modif
                         RobotSeries.NEXUS->quantum(h,phase)
                         RobotSeries.SYMBIONT->abyss(h,phase)
                         RobotSeries.MYCELIA->forest(h,phase)
+                        else->Unit
                     }
                     floor(h,series,phase)
                     climate?.let{climateGround(it,phase)}

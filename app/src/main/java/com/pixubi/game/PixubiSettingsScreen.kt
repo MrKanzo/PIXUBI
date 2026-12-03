@@ -77,6 +77,7 @@ internal fun PixubiSettingsScreen(
         "updates" -> "Оновлення"
         "esp32" -> "ESP32 · фізичний робот"
         "espdev" -> "DEV · 240×240"
+        "hangar" -> "Ангар · 48 форм"
         "climate" -> "Клімат і погода"
         else -> "Налаштування"
     }
@@ -101,6 +102,7 @@ internal fun PixubiSettingsScreen(
                 when (page) {
                     "esp32" -> Esp32Settings(esp32)
                     "espdev" -> if(!BuildConfig.PLAY_DISTRIBUTION)EspDevPreview() else Unit
+                    "hangar" -> if(!BuildConfig.PLAY_DISTRIBUTION)HangarArtPreview() else Unit
                     "climate" -> ClimateSettings()
                     "sound" -> {
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF24334F)),
@@ -255,6 +257,7 @@ internal fun PixubiSettingsScreen(
                                 modifier = Modifier.padding(start = 4.dp, top = 6.dp))
                             SettingsMenuRow("⚙", "Robot Lab", "Моделі та анімації") { page = "lab" }
                             SettingsMenuRow("▣", "DEV · 240×240", "KAGE/MK1 · PNG-рухи та Genesis") { page = "espdev" }
+                            SettingsMenuRow("◈", "Ангар · 48 форм", "12 веб-роботиків · перегляд імпорту") { page = "hangar" }
                         }
                         Text("Зміни зберігаються автоматично.", style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFF98E6CD), modifier = Modifier.padding(4.dp))

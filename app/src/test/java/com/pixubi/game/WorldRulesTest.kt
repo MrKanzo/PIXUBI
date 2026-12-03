@@ -4,7 +4,8 @@ import org.junit.Test
 class WorldRulesTest{
     private fun pet()=WorldRules.hatch(RobotSeries.SYMBIONT,"Test",1000L)
     @Test fun allSeriesAndEquipmentHaveWorldRules(){
-        assertEquals(8,RobotSeries.entries.size)
+        assertEquals(8,RobotSeries.original.size)
+        assertEquals(20,RobotSeries.entries.size)
         assertEquals(RobotGear.entries.size,WorldRules.shop.size)
         RobotSeries.entries.forEach{assertEquals(it,WorldRules.hatch(it,"",1).series)}
     }

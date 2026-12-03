@@ -73,7 +73,7 @@ internal object AdventureRules{
     fun knownTile(a:AdventureState,q:GridPoint):AdventureTile?=if(inSight(a,q))tile(a,q)else null
     private fun scannerContains(center:GridPoint,q:GridPoint):Boolean { val dx=center.x-q.x;val dy=center.y-q.y;return dx*dx+dy*dy<=5 }
     internal fun reveal(a:AdventureState,q:GridPoint)=a.seen+(0 until MAP_W*MAP_H).filter{scannerContains(q,GridPoint(it%MAP_W,it/MAP_W))}
-    fun enemySeries(a:AdventureState,q:GridPoint)=RobotSeries.entries[(encounters(a).indexOf(q).coerceAtLeast(0)+(a.stage-1)*3)%RobotSeries.entries.size]
+    fun enemySeries(a:AdventureState,q:GridPoint)=RobotSeries.original[(encounters(a).indexOf(q).coerceAtLeast(0)+(a.stage-1)*3)%RobotSeries.original.size]
     fun complete(a:AdventureState)=encounters(a).all{id(it) in a.cleared}
     fun canAdvance(a:AdventureState)=complete(a)||a.credited
     fun canExplore(p:WorldPet)=p.mode==WorldMode.AWAKE&&p.mission==null&&p.integrity>=AdventureBalance.MIN_INTEGRITY&&p.energy>0&&p.adventure.battle==null&&p.adventure.contact==null
@@ -168,7 +168,7 @@ internal object AdventureRules{
         val boss=FrontierSites.isBoss(a,at);val vault=FrontierSites.isVault(a,at)
         val count=if(boss||vault||encounter>=2)2 else 1
         val bots=(0 until count).map{i->
-            val series=RobotSeries.entries[(enemySeries(a,at).ordinal+i)%RobotSeries.entries.size]
+            val series=RobotSeries.original[(enemySeries(a,at).ordinal+i)%RobotSeries.original.size]
             val stats=RobotBalance.base(tier)+WorldRules.innate(series)
             val extra=a.squad.keys.sumOf{SquadRules.stackCount(a,it)}
             val scale=AdventureBalance.enemyScale(a.stage,extra)

@@ -1,7 +1,21 @@
 package com.pixubi.game
 
-internal enum class RobotSeries(val title:String) {
-    CLASSIC("CLASSIC"), COMPANION("COMPANION"), KAGE("KAGE"), GLITCH("GLITCH"), VALKYRIE("VALKYRIE"), NEXUS("NEXUS"), SYMBIONT("SYMBIONT"), MYCELIA("MYCELIA")
+internal enum class RobotSeries(val title:String, val webId:String?=null) {
+    CLASSIC("CLASSIC"), COMPANION("COMPANION"), KAGE("KAGE"), GLITCH("GLITCH"), VALKYRIE("VALKYRIE"), NEXUS("NEXUS"), SYMBIONT("SYMBIONT"), MYCELIA("MYCELIA"),
+    SAI("Сай-9", "sai"), VIRA("Віра-Люкс", "vira"), SHUM("Шум-4", "shum"), SOVA("Сова-17", "sova"),
+    PLYUSHCH("Плющ-0", "plyushch"), MAVKA("Мавка-Нуль", "mavka"), KARTO("Карто", "karto"), LIRA("Ліра-К", "lira"),
+    KLIUCH("Ключик-12", "kliuch"), BAST("Бастіон-П", "bast"), ARKA("Арка-5", "arka"), BIT("Біт-Мара", "bit");
+
+    /** Mechanics reuse existing classes; this is never used as the saved character ID. */
+    val mechanics get()=when(this) {
+        SAI->KAGE; VIRA->VALKYRIE; SHUM,SOVA,LIRA->NEXUS; PLYUSHCH->SYMBIONT; MAVKA->MYCELIA
+        KARTO,KLIUCH->CLASSIC; BAST,ARKA->VALKYRIE; BIT->GLITCH
+        else->this
+    }
+    companion object {
+        // Preserve the existing random Genesis and seeded enemy pools.
+        val original get()=entries.filter { it.webId==null }
+    }
 }
 internal data class CompanionDesign(val title:String,val scale:Float,val hairLength:Float,val armor:Float)
 internal object CompanionCatalog {

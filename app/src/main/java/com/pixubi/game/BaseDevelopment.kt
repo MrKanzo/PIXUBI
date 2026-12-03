@@ -15,6 +15,7 @@ internal object GearAccess{
             RobotSeries.NEXUS->setOf("ARC","TOOL","REPAIR","BLASTER")
             RobotSeries.SYMBIONT->setOf("BLADE")
             RobotSeries.MYCELIA->setOf("ARC","REPAIR")
+            else->return allowed(series.mechanics,g)
         }
         return family(g) in kinds
     }
