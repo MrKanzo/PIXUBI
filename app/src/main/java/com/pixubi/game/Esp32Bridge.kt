@@ -163,7 +163,10 @@ internal class Esp32Bridge(context:Context){
                         else "Немає зв'язку · перевір Wi-Fi та прошивку")
                     }
                 }
-                if(enabled){status=result.message;framesSupported=result.frames;colorFramesSupported=result.color;geometrySupported=result.geometry;vibrationPhase=result.vibration;sdHqActive=result.sdHq}
+                if(enabled){
+                    if(result.sdHq&&!sdHqActive){latestFrame=null;animationPack=null}
+                    status=result.message;framesSupported=result.frames;colorFramesSupported=result.color;geometrySupported=result.geometry;vibrationPhase=result.vibration;sdHqActive=result.sdHq
+                }
                 delay(if(result.message.startsWith("Підключено"))if(result.frames)220L else 650L else 2500L)
             }
         }finally{session.close();framesSupported=false;colorFramesSupported=false;geometrySupported=false;sdHqActive=false;vibrationPhase=0}
