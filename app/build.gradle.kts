@@ -17,8 +17,8 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
-        versionCode = 167
-        versionName = "0.99.42-hangar-test.1"
+        versionCode = 168
+        versionName = "0.99.43-sd-hq-test.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Release uses a permanent package ID. Debug is installed alongside it.

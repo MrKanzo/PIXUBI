@@ -100,6 +100,8 @@ internal class Esp32Bridge(context:Context){
         private set
     var geometrySupported by mutableStateOf(false)
         private set
+    var sdHqActive by mutableStateOf(false)
+        private set
     @Volatile private var animationPack:List<ByteArray>?=null
     fun updateAnimationPack(pack:List<ByteArray>){animationPack=pack}
     fun clearAnimationPack(){animationPack=null}
@@ -109,7 +111,7 @@ internal class Esp32Bridge(context:Context){
     // 0 normal, 1 shake, 2 recovery. Read from ESP32, never echoed back as a sensor command.
     var vibrationPhase by mutableIntStateOf(0)
         private set
-    private data class Exchange(val message:String,val frames:Boolean=false,val vibration:Int=0,val color:Boolean=false,val geometry:Boolean=false)
+    private data class Exchange(val message:String,val frames:Boolean=false,val vibration:Int=0,val color:Boolean=false,val geometry:Boolean=false,val sdHq:Boolean=false)
     private fun vibrationFrom(response:String):Int?{
         val fields=response.split('|')
         if(fields.size!=4||fields[0]!="VIB/1"||fields[1].toLongOrNull()==null||fields[2].toLongOrNull()==null)return null
@@ -119,7 +121,7 @@ internal class Esp32Bridge(context:Context){
         enabled=value&&!BuildConfig.PLAY_DISTRIBUTION
         prefs.edit().putBoolean("enabled",enabled).apply()
         status=if(enabled)"Пошук ESP32…" else "Вимкнено"
-        if(!enabled)vibrationPhase=0
+        if(!enabled){vibrationPhase=0;sdHqActive=false}
     }
     fun updatePet(p:WorldPet?){pet=p}
     fun updatePose(p:WorldPet,action:RobotAction,face:RobotFace,view:RobotView,x:Float,speech:String?,nativeAction:String?=null){
@@ -130,9 +132,10 @@ internal class Esp32Bridge(context:Context){
     private fun payload():Map<String,String>?{
         val p=pet?:return null
         val a=pose
+        val action=a?.action?:if(p.mode!=WorldMode.AWAKE)"SLEEP" else p.mission?.task?.action?.name?:"IDLE"
         return linkedMapOf("series" to p.series.name,"tier" to p.tier.name,"level" to p.level.toString(),
             "energy" to p.energy.toString(),"hp" to p.integrity.toString(),"mood" to p.mood.toString(),
-            "action" to (a?.action?:if(p.mode!=WorldMode.AWAKE)"SLEEP" else p.mission?.task?.action?.name?:"IDLE"),
+            "action" to if(sdHqActive)SdHqActions.normalized(action) else action,
             "face" to (a?.face?:if(p.mode!=WorldMode.AWAKE)"SLEEP" else if(p.mood<25)"SAD" else "NEUTRAL"),
             "view" to (a?.view?:"FRONT"),"x" to (a?.x?:50).toString(),
             "speech" to oledText(a?.speech.orEmpty()),"weather" to (climate?.weather?.name?:"UNKNOWN"),"temp" to (climate?.reading?.temperature?.toInt()?:999).toString(),"night" to (if(climate?.night==true)1 else 0).toString(),"season" to (climate?.season?.name?:"UNKNOWN"),"accent" to TwinWardrobe.accent(p).toString(),"gear" to TwinWardrobe.gear(p).toString(),"outfit" to TwinWardrobe.worn(app,p).joinToString(","))
@@ -143,7 +146,7 @@ internal class Esp32Bridge(context:Context){
         val key=pairingKey
         val session=BluetoothSession()
         val wifiSession=WifiSession()
-        framesSupported=false; colorFramesSupported=false;geometrySupported=false;latestFrame=null;animationPack=null
+        framesSupported=false; colorFramesSupported=false;geometrySupported=false;sdHqActive=false;latestFrame=null;animationPack=null
         try{
             while(enabled){
                 if(mode=="bluetooth"&&searching){session.close();delay(400);continue}
@@ -160,10 +163,10 @@ internal class Esp32Bridge(context:Context){
                         else "Немає зв'язку · перевір Wi-Fi та прошивку")
                     }
                 }
-                if(enabled){status=result.message;framesSupported=result.frames;colorFramesSupported=result.color;geometrySupported=result.geometry;vibrationPhase=result.vibration}
+                if(enabled){status=result.message;framesSupported=result.frames;colorFramesSupported=result.color;geometrySupported=result.geometry;vibrationPhase=result.vibration;sdHqActive=result.sdHq}
                 delay(if(result.message.startsWith("Підключено"))if(result.frames)220L else 650L else 2500L)
             }
-        }finally{session.close();framesSupported=false;colorFramesSupported=false;geometrySupported=false;vibrationPhase=0}
+        }finally{session.close();framesSupported=false;colorFramesSupported=false;geometrySupported=false;sdHqActive=false;vibrationPhase=0}
     }
     private class BluetoothSession{
         var socket:BluetoothSocket?=null
@@ -172,6 +175,7 @@ internal class Esp32Bridge(context:Context){
         var twin=false
         var color=false
         var geometry=false
+        val sdHq=SdHqSession()
         var cache=0
         var savedPack:List<ByteArray>?=null
         var pendingPack:List<ByteArray>?=null
@@ -179,7 +183,7 @@ internal class Esp32Bridge(context:Context){
         var cacheId=""
         var vibrationSupported:Boolean?=null
         var lastSent:ByteArray?=null
-        fun close(){runCatching{socket?.close()};socket=null;frames=false;twin=false;color=false;vibrationSupported=null;lastSent=null}
+        fun close(){runCatching{socket?.close()};socket=null;frames=false;twin=false;color=false;geometry=false;cache=0;savedPack=null;pendingPack=null;cacheSlot=0;cacheId="";sdHq.reset();vibrationSupported=null;lastSent=null}
         fun command(line:String):String{
             stage=line.substringBefore('|')
             val s=socket?:throw IOException("No socket")
@@ -225,6 +229,7 @@ internal class Esp32Bridge(context:Context){
             session.color=session.frames&&session.command("DISPLAY")=="COLOR/1"
             session.geometry=session.color&&session.command("GEOMETRY")=="GEOM/1"
             session.cache=if(session.color)when(session.command("CACHECAP")){"CACHE/2"->2;"CACHE/1"->1;else->0} else 0
+            if(session.color)session.sdHq.negotiate(session::command)
             session.savedPack=null
             session.pendingPack=null
             session.cacheSlot=0
@@ -239,6 +244,14 @@ internal class Esp32Bridge(context:Context){
         val order=listOf("series","tier","level","energy","hp","mood","action","face","view","x","speech")+(if(session.twin)listOf("weather","temp","night","season","accent","gear","outfit") else emptyList())
         val frame="SYNC|"+order.joinToString("|"){data[it].orEmpty().replace('|',' ').replace('\n',' ').replace('\r',' ')}
         if(session.command(frame)!="OK")throw IOException("Sync failed")
+        // Readiness belongs to the current series/tier, never just the connection.
+        // Re-check on every state exchange so a bad/missing pack can fall back.
+        if(session.sdHq.refresh(session::command)){
+            if(session.pendingPack!=null&&session.command("CACHEABORT2")!="OK")throw IOException("Cache abort")
+            if(session.lastSent!=null&&session.command(if(session.color)"CLEARCOLOR" else "CLEARFRAME")!="OK")throw IOException("Clear failed")
+            session.lastSent=null;session.pendingPack=null;session.savedPack=null;session.cacheSlot=0
+            return Exchange("Підключено Bluetooth · роботик із SD · 240 × 240",session.frames,vibration,session.color,session.geometry,sdHq=true)
+        }
         val compatibleImage=image?.takeIf{session.geometry||it.size!=ColorFrameCodec.SIZE||it[ColorFrameCodec.SIZE-4]!=0x50.toByte()}
         var graphicsWarning=""
         try{

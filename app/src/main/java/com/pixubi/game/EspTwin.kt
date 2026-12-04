@@ -330,6 +330,7 @@ private class TwinPainter(private val c:NativeCanvas){
     val outfit=remember(p.name,p.series,outfitRevision,previewOnly){TwinWardrobe.worn(context,p,previewOnly)}
     var shop by remember{mutableStateOf(false)}
     var chosen by remember(p.series){mutableStateOf<RobotAction?>(null)}
+    var sdCrouch by remember(p.series,p.tier){mutableStateOf(false)}
     var expression by remember(p.series){mutableStateOf<RobotFace?>(null)}
     var event by remember{mutableIntStateOf(0)}
     var clock by remember{mutableLongStateOf(SystemClock.elapsedRealtime())}
@@ -348,8 +349,8 @@ private class TwinPainter(private val c:NativeCanvas){
     val vib=if(previewOnly)simulatedVib else bridge?.vibrationPhase?:0
     LaunchedEffect(simulatedVib){if(simulatedVib==1){delay(1600);simulatedVib=2}else if(simulatedVib==2){delay(700);simulatedVib=0}}
     LaunchedEffect(foreground){if(foreground)while(true){clock=SystemClock.elapsedRealtime();delay(33)}}
-    LaunchedEffect(free){if(!free){chosen=null;expression=null;speech=null}}
-    LaunchedEffect(event){if(event!=0){delay(4000);chosen=null;expression=null;speech=null}}
+    LaunchedEffect(free){if(!free){chosen=null;sdCrouch=false;expression=null;speech=null}}
+    LaunchedEffect(event){if(event!=0){delay(4000);chosen=null;sdCrouch=false;expression=null;speech=null}}
     LaunchedEffect(foreground,free,auto,cold){
         if(foreground&&free&&auto&&!cold)while(true){
             delay(14000)
@@ -380,7 +381,8 @@ private class TwinPainter(private val c:NativeCanvas){
     val view=when(camp){"CAMP_WALK"->RobotView.RIGHT;"CAMP_RETURN"->RobotView.LEFT;else->if(!roam)RobotView.FRONT else if(t<50)RobotView.RIGHT else RobotView.LEFT}
     val shownFace=when(vib){1->RobotFace.SURPRISE;2->RobotFace.SAD;else->when{camp=="CAMP_WARM"->RobotFace.HAPPY;camp=="CAMP_LIGHT"->RobotFace.NEUTRAL;shiver->RobotFace.SAD;else->emotion}}
     val campSpeech=when(camp){"CAMP_WALK"->"Піду пошукаю тепло.";"CAMP_LIGHT"->"Зараз розпалю вогник.";"CAMP_WARM"->"Ох, нарешті тепло!";"CAMP_RETURN"->"Повертаюся до патруля.";else->null}
-    SideEffect{bridge?.updatePose(p,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,campSpeech?:speech?:ClimateRules.reaction(currentClimate,p.series),nativeAction=if(vib==0&&camp.isNotEmpty())camp else if(active==RobotAction.IDLE&&vib==0)if(shiver)"TWIN_SHIVER" else "TWIN_IDLE" else null)}
+    val nativeAction=if(sdCrouch&&free&&vib==0&&bridge?.sdHqActive==true)"CROUCH" else if(vib==0&&camp.isNotEmpty())camp else if(active==RobotAction.IDLE&&vib==0)if(shiver)"TWIN_SHIVER" else "TWIN_IDLE" else null
+    SideEffect{bridge?.updatePose(p,if(vib==0)shownAction else RobotAction.IDLE,shownFace,if(vib==0)view else RobotView.FRONT,pos/100f,campSpeech?:speech?:ClimateRules.reaction(currentClimate,p.series),nativeAction=nativeAction)}
     fun mirrorFrame(a:RobotAction, v:RobotView, time:Long, px:Int, live:Boolean,geometry:Boolean=bridge?.geometrySupported==true):ByteArray {
         val width=if(geometry)ColorFrameCodec.SCENE_WIDTH else ColorFrameCodec.WIDTH
         val height=if(geometry)ColorFrameCodec.SCENE_HEIGHT else ColorFrameCodec.HEIGHT
@@ -399,8 +401,9 @@ private class TwinPainter(private val c:NativeCanvas){
             return ColorFrameCodec.pack(pixels,kind=if(geometry)ColorFrameCodec.SCENE else 0)
         } finally {bitmap.recycle()}
     }
-    LaunchedEffect(bridge,p.name,p.series,p.tier,outfit,TwinWardrobe.accent(p),TwinWardrobe.gear(p),currentClimate.night,bridge?.colorFramesSupported,bridge?.geometrySupported){
-        if(bridge?.colorFramesSupported==true){
+    LaunchedEffect(bridge,p.name,p.series,p.tier,outfit,TwinWardrobe.accent(p),TwinWardrobe.gear(p),currentClimate.night,bridge?.colorFramesSupported,bridge?.geometrySupported,bridge?.sdHqActive){
+        if(bridge?.sdHqActive==true){bridge.clearAnimationPack();bridge.clearFrame()}
+        else if(bridge?.colorFramesSupported==true){
             bridge.updateAnimationPack(listOf(
                 mirrorFrame(RobotAction.WALK,RobotView.RIGHT,200L,120,false),
                 mirrorFrame(RobotAction.WALK,RobotView.RIGHT,800L,120,false),
@@ -412,7 +415,7 @@ private class TwinPainter(private val c:NativeCanvas){
                 mirrorFrame(RobotAction.WAVE,RobotView.FRONT,500L,120,false)))
         }
     }
-    if(bridge?.colorFramesSupported==true && foreground){
+    if(bridge?.colorFramesSupported==true && !bridge.sdHqActive && foreground){
         val tick=clock/350
         LaunchedEffect(tick,bridge,bridge.geometrySupported){bridge.updateFrame(mirrorFrame(if(vib==0)shownAction else RobotAction.IDLE,if(vib==0)view else RobotView.FRONT,clock,if(camp=="CAMP_LIGHT"||camp=="CAMP_WARM")134 else 78+84*pos/100,true))}
     }
@@ -477,6 +480,7 @@ private class TwinPainter(private val c:NativeCanvas){
     }
     if(previewOnly)Text(if(wirePreview) "Передавання: "+(if(legacyGeometry)"80 × 72" else "88 × 66")+" · 15 кольорів · 3072 байти" else "Полотно: 240 × 240 · RGB565 · без стиснення",style=MaterialTheme.typography.bodySmall)
     ClimateStatus(currentClimate)
+    if(bridge?.sdHqActive==true)Text("ESP32: оригінальні кадри з SD · 240 × 240. Набір рухів залежить від форми роботика.",style=MaterialTheme.typography.bodySmall)
     OutlinedButton(onClick={shop=!shop},modifier=Modifier.fillMaxWidth()){Text(if(shop)"Закрити магазин ESP" else "Магазин одягу ESP")}
     if(shop)TwinShop(p,onPurchase,preview=previewOnly){outfitRevision++}
     Text(campSpeech?:speech?: ClimateRules.reaction(currentClimate,p.series)?: "Спільний прогрес із основним роботиком. Візуальні дії не витрачають ресурсів.",style=MaterialTheme.typography.bodySmall)
@@ -484,9 +488,12 @@ private class TwinPainter(private val c:NativeCanvas){
         listOf("Заряд","Ремонт","Синхронізація").forEachIndexed{i,label->OutlinedButton(onClick={onCare(i)},enabled=free){Text(label)}}
     }
     Row(Modifier.fillMaxWidth(),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Text("Самостійні приколи",Modifier.weight(1f));Switch(auto,{auto=it})}
-    OutlinedButton(enabled=free,onClick={chosen=null;expression=null;campStart=SystemClock.elapsedRealtime()},modifier=Modifier.fillMaxWidth()){Text("Розпалити вогнище")}
+    OutlinedButton(enabled=free,onClick={chosen=null;sdCrouch=false;expression=null;campStart=SystemClock.elapsedRealtime()},modifier=Modifier.fillMaxWidth()){Text("Розпалити вогнище")}
+    if(bridge?.sdHqActive==true&&p.series==RobotSeries.KAGE&&p.tier==RobotTier.MK1){
+        FilterChip(selected=sdCrouch,onClick={sdCrouch=true;chosen=RobotAction.IDLE;campStart=null;speech="Присідання";event++},enabled=free,label={Text("Присісти · ESP32")})
+    }
     Text("Приколи та анімації")
-    RobotAction.entries.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{a->FilterChip(selected=chosen==a,onClick={chosen=a;expression=when(a){RobotAction.ATTACK->RobotFace.ANGRY;RobotAction.SLEEP->RobotFace.SLEEP;RobotAction.SCAN->RobotFace.SURPRISE;else->RobotFace.HAPPY};speech=a.title+"!";event++},enabled=free,label={Text(a.title,maxLines=2)},modifier=Modifier.weight(1f))}}}
+    RobotAction.entries.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{a->FilterChip(selected=chosen==a&&!sdCrouch,onClick={chosen=a;sdCrouch=false;expression=when(a){RobotAction.ATTACK->RobotFace.ANGRY;RobotAction.SLEEP->RobotFace.SLEEP;RobotAction.SCAN->RobotFace.SURPRISE;else->RobotFace.HAPPY};speech=a.title+"!";event++},enabled=free,label={Text(a.title,maxLines=2)},modifier=Modifier.weight(1f))}}}
     Text("Емоції")
     RobotFace.entries.chunked(3).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){row.forEach{f->FilterChip(selected=expression==f,onClick={expression=f;event++},enabled=free,label={Text(f.title)},modifier=Modifier.weight(1f))}}}
 }

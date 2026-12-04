@@ -15,16 +15,17 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.random.Random
 
-/** Run seed on signed 0.99.41-kage-test.2, install -r the candidate, then run verify. Never clear app data. */
+/** Seed the previous signed APK, install -r the candidate, then verify without clearing data. */
 @RunWith(AndroidJUnit4::class)
 class HangarImportDeviceTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
     private val baseline get() = File(context.filesDir, "hangar-upgrade-baseline.json")
+    private fun versionArgument(name: String, default: Long) = InstrumentationRegistry.getArguments().getString(name)?.toLongOrNull() ?: default
     private val preferences = listOf("pixubi_world_v1", "pixubi_world_dev", "pixubi_save", "pixubi_player_collection",
         "pixubi_quiz_stats", "robot_lab_loadout_v1", "robot_lab_progress_v1", "robot_lab_skills_v1",
         "pixubi_world_genesis_v1", "robot_genesis_v1", "pixubi_twin_wardrobe", "pixubi_twin_wardrobe_dev",
-        "pixubi_twin_wardrobe_preview", "pixubi_world_profile_v1", "pixubi_dev")
+        "pixubi_twin_wardrobe_preview", "pixubi_world_profile_v1", "pixubi_dev", "pixubi_esp32")
 
     private fun fixture(): WorldPet {
         val enemy = ArenaBot(RobotSeries.CLASSIC, RobotTier.MK2, GridPoint(5, 2), 76, 140, 20, 18, 55)
@@ -45,7 +46,9 @@ class HangarImportDeviceTest {
     }
 
     @Test fun seedUpgradeFixture() {
-        assertEquals(166L, context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
+        assertEquals(versionArgument("sourceVersion", 166), context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
+        assertTrue(context.getSharedPreferences("pixubi_esp32", 0).edit().putBoolean("enabled", false)
+            .putString("transport", "bluetooth").putString("bt_address", "00:11:22:33:44:55").commit())
         assertTrue(context.getSharedPreferences("pixubi_dev", 0).edit().putBoolean("enabled", false).commit())
         WorldStorage.save(context, fixture())
         val pet = GameEngine.hatch(Species.LISYK, Sex.GIRL, Species.LISYK.native, "Архів", 100_000L, Random(7))
@@ -62,7 +65,7 @@ class HangarImportDeviceTest {
     }
 
     @Test fun verifyUpgradeAndAll48Forms() {
-        assertEquals(167L, context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
+        assertEquals(versionArgument("targetVersion", 167), context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
         assertTrue("Previous private files must survive install -r", baseline.isFile)
         assertEquals("All progress preferences must survive install -r", baseline.readText(), snapshot())
         assertEquals(fixture(), WorldStorage.load(context))
@@ -173,7 +176,7 @@ class HangarImportDeviceTest {
         WorldStorage.save(context, home)
         context.getSharedPreferences("pixubi_world_v1", 0).edit().commit()
         assertEquals("All original progress is restored after round-trip checks", beforePreview, snapshot())
-        File(output, "report.json").writeText(JSONObject().put("upgrade", "166 -> 167, install -r")
+        File(output, "report.json").writeText(JSONObject().put("upgrade", "${versionArgument("sourceVersion", 166)} -> ${versionArgument("targetVersion", 167)}, install -r")
             .put("previewOnly", false).put("androidBindings", JSONObject(HangarCatalog.bindings.mapValues { it.value.name }))
             .put("gameFormsRenderedOnAndroid", 48).put("newIdentitySaveRoundTrips", 48).put("offline", true)
             .put("sourceCommit", pack.sourceCommit).put("formsCheckedOnAndroid", 48)

@@ -19,7 +19,7 @@ import kotlin.math.roundToInt
 
 /** Capture ONLY the real RobotPreview layer, not the habitat, UI or other apps. */
 @Composable internal fun oledRobotMirror(bridge:Esp32Bridge?,position:Float):Modifier{
-    if(bridge==null||!bridge.enabled||!bridge.status.startsWith("Підключено")||!bridge.framesSupported)return Modifier
+    if(bridge==null||!bridge.enabled||!bridge.status.startsWith("Підключено")||!bridge.framesSupported||bridge.sdHqActive)return Modifier
     val layer=rememberGraphicsLayer()
     val latestPosition by rememberUpdatedState(position)
     val color=bridge.colorFramesSupported
