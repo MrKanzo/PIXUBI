@@ -35,11 +35,31 @@ rig tests. All 57 imported PNGs match the original archive byte for byte.
 Both the debug app and its instrumentation APK compiled; release Kotlin also
 compiled without the debug classes. `git diff --check` passed.
 
-The Android device test has **not run**: this executor has no `/dev/kvm`.
-The neutral-composite and UI-switching assertions are compiled but unverified.
-No phone test, motion test or progress-preservation device test is claimed.
-The push to `MrKanzo/PIXUBI` was blocked by automatic approval review because
-transmitting the private graphics to that remote was considered unapproved.
-No remote branch was found by the subsequent read-only check. The owner then
-explicitly approved sending this test branch and a report to the private HQ;
-cloud emulator verification is the next step.
+## Android emulator verification
+
+Passed on Android 35 x86_64, offline:
+https://github.com/MrKanzo/PIXUBI/actions/runs/47445112568
+
+Tested source commit: `3406cd40c8393d72acc864d04d36bb2ec1138bca`.
+Source tree: `35f2e3f046d7ba1d340b26b6977d2f4af38c6642`.
+The job passed unit tests, lint, debug/instrumentation builds, release Kotlin
+compilation, and the device test (`OK (1 test)`).
+
+- All 54 layers decoded with matching hashes and dimensions.
+- All three neutral composites matched the supplied references on both light
+  and dark backgrounds (maximum allowed difference 4/255 per channel).
+- Actual view buttons passed FRONT → LEFT → RIGHT → FRONT. Captures wait for
+  consecutive identical frames matching an independently supplied reference
+  image (mean RGB error at most 2/255), because accessibility semantics can
+  update before RenderThread presents the frame.
+- First and returned FRONT screenshots are byte-identical at 630×630 pixels
+  on this emulator; all three views were visually inspected.
+- Existing shared preference contents were unchanged by the inspector.
+
+Artifact `Kliuch-MK1-rig-validation` / `15900665035` contains the device report
+and captures. The artifact ZIP SHA-256 is
+`26a9b5f6d33dc070e486056aec94c0c569c2d7d04b6ecde9511903486a53fa70`.
+This verifies the read-only MK1 inspector on a fresh debug emulator; it does
+not establish an installed-player upgrade or physical phone test. Movement,
+checkPose, MK2–MK4 and SOVA remain separate increments. No signed/public APK
+was published.
