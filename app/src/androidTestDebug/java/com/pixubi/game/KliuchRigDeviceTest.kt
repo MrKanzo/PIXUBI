@@ -59,7 +59,7 @@ class KliuchRigDeviceTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             val captures = mutableSetOf<Int>()
-            for (view in KliuchRigSpec.VIEW_IDS + "FRONT") {
+            for ((index, view) in (KliuchRigSpec.VIEW_IDS + "FRONT").withIndex()) {
                 var chip: AccessibilityNodeInfo? = awaitNode { it.text?.toString() == view }
                 while (chip != null && !chip.isClickable) chip = chip.parent
                 assertTrue(chip?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
@@ -70,13 +70,12 @@ class KliuchRigDeviceTest {
                 val bounds = Rect().also { preview.getBoundsInScreen(it) }
                 assertEquals(bounds.width(), bounds.height())
                 assertTrue(bounds.width() >= 240)
-                val screen = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
-                val cropped = Bitmap.createBitmap(screen, bounds.left, bounds.top, bounds.width(), bounds.height())
+                val cropped = awaitRenderedView(view, bounds, output)
                 val pixels = IntArray(cropped.width * cropped.height)
                 cropped.getPixels(pixels, 0, cropped.width, 0, 0, cropped.width, cropped.height)
                 captures += pixels.contentHashCode()
-                File(output, "screen-$view.png").outputStream().use { cropped.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                cropped.recycle(); screen.recycle()
+                File(output, "screen-$index-$view.png").outputStream().use { cropped.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                cropped.recycle()
             }
             assertEquals("Three distinct views; returning to FRONT yields the same pixels", 3, captures.size)
         } finally {
@@ -85,6 +84,48 @@ class KliuchRigDeviceTest {
         }
         assertEquals("The rig inspector must not write player or developer preferences", before, preferences())
         File(output, "result.txt").writeText("KLIUCH/MK1: 54 decoded layers, 3 neutral comparisons on 2 backgrounds, FRONT/LEFT/RIGHT/FRONT UI, preferences unchanged. No movement test.\n")
+    }
+
+    /** Semantics can update before RenderThread presents the corresponding frame. */
+    private fun awaitRenderedView(view: String, bounds: Rect, output: File): Bitmap {
+        val reference = context.assets.open("${KliuchRigSpec.ASSET_ROOT}/MK1/$view/neutral.png").use {
+            requireNotNull(BitmapFactory.decodeStream(it))
+        }.apply { density = Bitmap.DENSITY_NONE }
+        // Independent supplied image, rather than the layer renderer under test.
+        val expected = Bitmap.createBitmap(bounds.width(), bounds.height(), Bitmap.Config.ARGB_8888)
+        val scale = minOf(expected.width * .84f / reference.width, expected.height * .84f / reference.height)
+        Canvas(expected).apply {
+            drawColor(0xFF121E33.toInt())
+            translate((expected.width - reference.width * scale) / 2, (expected.height - reference.height * scale) / 2)
+            scale(scale, scale)
+            drawBitmap(reference, 0f, 0f, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+        }
+        reference.recycle()
+        val expectedPixels = IntArray(expected.width * expected.height)
+        expected.getPixels(expectedPixels, 0, expected.width, 0, 0, expected.width, expected.height)
+        expected.recycle()
+        val until = SystemClock.uptimeMillis() + 10_000
+        var previous: IntArray? = null
+        var difference = Double.POSITIVE_INFINITY
+        do {
+            instrumentation.waitForIdleSync()
+            val screen = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+            val crop = Bitmap.createBitmap(screen, bounds.left, bounds.top, bounds.width(), bounds.height())
+            screen.recycle()
+            val pixels = IntArray(expectedPixels.size)
+            crop.getPixels(pixels, 0, crop.width, 0, 0, crop.width, crop.height)
+            var delta = 0L
+            for (i in pixels.indices) for (shift in listOf(0, 8, 16)) {
+                delta += kotlin.math.abs((pixels[i] ushr shift and 255) - (expectedPixels[i] ushr shift and 255))
+            }
+            difference = delta.toDouble() / (pixels.size * 3)
+            if (difference <= 2.0 && previous?.contentEquals(pixels) == true) return crop
+            previous = pixels
+            File(output, "waiting-$view.png").outputStream().use { crop.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            crop.recycle()
+            SystemClock.sleep(100)
+        } while (SystemClock.uptimeMillis() < until)
+        error("$view did not present a stable reference-matching frame; mean RGB error=$difference")
     }
 
     private fun preferences(): Map<String, Map<String, Any?>> =
