@@ -1,0 +1,895 @@
+{
+  "schemaVersion": 1,
+  "packageVersion": "0.1.0-pilot",
+  "forms": [
+    {
+      "characterId": "KLIUCH",
+      "webId": "kliuch",
+      "stageId": "MK1",
+      "anchorKind": "grounded",
+      "anchor": [
+        280,
+        438
+      ],
+      "canvas": {
+        "width": 560,
+        "height": 530
+      },
+      "views": [
+        {
+          "viewId": "FRONT",
+          "parts": [
+            {
+              "partId": "serviceArm_R",
+              "parentId": "torso",
+              "x": 150,
+              "y": 189,
+              "pivot": [
+                194,
+                221
+              ],
+              "z": 0,
+              "file": "MK1/FRONT/parts/serviceArm_R.png",
+              "width": 66,
+              "height": 64,
+              "sha256": "eacc8df1b1f29132cf9d510550561d58bbb2995b3c38cc341d0a10ce96068758"
+            },
+            {
+              "partId": "serviceWrist_R",
+              "parentId": "serviceArm_R",
+              "x": 127,
+              "y": 169,
+              "pivot": [
+                164,
+                199
+              ],
+              "z": 1,
+              "file": "MK1/FRONT/parts/serviceWrist_R.png",
+              "width": 52,
+              "height": 55,
+              "sha256": "76a5eae424b24517c04ecb8d9a14e40778303339a3b4748bf8ad787831fd42c4"
+            },
+            {
+              "partId": "serviceTool_R",
+              "parentId": "serviceWrist_R",
+              "x": 115,
+              "y": 89,
+              "pivot": [
+                150,
+                159
+              ],
+              "z": 2,
+              "file": "MK1/FRONT/parts/serviceTool_R.png",
+              "width": 83,
+              "height": 87,
+              "sha256": "3ff01b2fefdf0d4854b6a06a026a5e3b9a30e5f2f673581095a8c8c6f59ac85c"
+            },
+            {
+              "partId": "serviceArm_L",
+              "parentId": "torso",
+              "x": 358,
+              "y": 180,
+              "pivot": [
+                366,
+                215
+              ],
+              "z": 3,
+              "file": "MK1/FRONT/parts/serviceArm_L.png",
+              "width": 62,
+              "height": 69,
+              "sha256": "0b6b0bc206fa880d7d4e1208f42938def4b7c2974698e3ac3c9f1e97a733e062"
+            },
+            {
+              "partId": "serviceWrist_L",
+              "parentId": "serviceArm_L",
+              "x": 379,
+              "y": 157,
+              "pivot": [
+                394,
+                185
+              ],
+              "z": 4,
+              "file": "MK1/FRONT/parts/serviceWrist_L.png",
+              "width": 39,
+              "height": 51,
+              "sha256": "557077135ad31f282602f6e01626c6aa5f1d5d5ee856e585fe0e371eab6f2d3c"
+            },
+            {
+              "partId": "serviceTool_L",
+              "parentId": "serviceWrist_L",
+              "x": 356,
+              "y": 80,
+              "pivot": [
+                390,
+                150
+              ],
+              "z": 5,
+              "file": "MK1/FRONT/parts/serviceTool_L.png",
+              "width": 89,
+              "height": 89,
+              "sha256": "81040f940eb95602f0593e87bdec71acdc99c17db6434ed29ea0cd5af1b92c9f"
+            },
+            {
+              "partId": "shin_R",
+              "parentId": "torso",
+              "x": 211,
+              "y": 340,
+              "pivot": [
+                242,
+                361
+              ],
+              "z": 6,
+              "file": "MK1/FRONT/parts/shin_R.png",
+              "width": 61,
+              "height": 43,
+              "sha256": "94a3b0c6cba2865a086c265a8dfa7e5f1f7f834f1523c449adbef51a5c410123"
+            },
+            {
+              "partId": "foot_R",
+              "parentId": "shin_R",
+              "x": 159,
+              "y": 369,
+              "pivot": [
+                231,
+                390
+              ],
+              "z": 7,
+              "file": "MK1/FRONT/parts/foot_R.png",
+              "width": 113,
+              "height": 71,
+              "sha256": "bf9530f70c123a4c1959327d34ad2bb32aebe4a4b2d2de791b4440a2387da221"
+            },
+            {
+              "partId": "shin_L",
+              "parentId": "torso",
+              "x": 298,
+              "y": 339,
+              "pivot": [
+                332,
+                365
+              ],
+              "z": 8,
+              "file": "MK1/FRONT/parts/shin_L.png",
+              "width": 54,
+              "height": 38,
+              "sha256": "3be2a89e4ea1fe2f481b8ee0970af659d61f9a3ce7c390af8a5a9bf5909066d2"
+            },
+            {
+              "partId": "foot_L",
+              "parentId": "shin_L",
+              "x": 286,
+              "y": 372,
+              "pivot": [
+                327,
+                391
+              ],
+              "z": 9,
+              "file": "MK1/FRONT/parts/foot_L.png",
+              "width": 108,
+              "height": 68,
+              "sha256": "18fe9e3f69b67dc8ba45211ab54ab7392f252198b1c8a3692c434de2469bb024"
+            },
+            {
+              "partId": "upperarm_R",
+              "parentId": "torso",
+              "x": 182,
+              "y": 207,
+              "pivot": [
+                218,
+                234
+              ],
+              "z": 10,
+              "file": "MK1/FRONT/parts/upperarm_R.png",
+              "width": 67,
+              "height": 64,
+              "sha256": "e73612dfb5e836bf3e8966d2fab29f59a602fb15cf07f2a1a46ba1ad02edf94f"
+            },
+            {
+              "partId": "forearm_R",
+              "parentId": "upperarm_R",
+              "x": 180,
+              "y": 254,
+              "pivot": [
+                201,
+                270
+              ],
+              "z": 11,
+              "file": "MK1/FRONT/parts/forearm_R.png",
+              "width": 47,
+              "height": 49,
+              "sha256": "553291ff0687ffdf908b2aed78ed4462abded0b0ceb54d57b97214bb9db2975c"
+            },
+            {
+              "partId": "upperarm_L",
+              "parentId": "torso",
+              "x": 319,
+              "y": 202,
+              "pivot": [
+                348,
+                234
+              ],
+              "z": 12,
+              "file": "MK1/FRONT/parts/upperarm_L.png",
+              "width": 73,
+              "height": 81,
+              "sha256": "bcfe07cd099f5370a320f795df7036b0d10ab8c8746362bcfb3b32683b704b4a"
+            },
+            {
+              "partId": "forearm_L",
+              "parentId": "upperarm_L",
+              "x": 353,
+              "y": 265,
+              "pivot": [
+                374,
+                275
+              ],
+              "z": 13,
+              "file": "MK1/FRONT/parts/forearm_L.png",
+              "width": 64,
+              "height": 71,
+              "sha256": "9b9dc3987fd87980411e41bf818324d6b29a2e2bd6d7a4bb97722fc624a15fb0"
+            },
+            {
+              "partId": "torso",
+              "parentId": null,
+              "x": 121,
+              "y": 80,
+              "pivot": [
+                279,
+                328
+              ],
+              "z": 14,
+              "file": "MK1/FRONT/parts/torso.png",
+              "width": 324,
+              "height": 357,
+              "sha256": "bb5d0af5beb3be0935c81a5a98cecad0ae6309fd4d52683b6e307408c439ba0b"
+            },
+            {
+              "partId": "head",
+              "parentId": "torso",
+              "x": 199,
+              "y": 88,
+              "pivot": [
+                279,
+                214
+              ],
+              "z": 15,
+              "file": "MK1/FRONT/parts/head.png",
+              "width": 157,
+              "height": 142,
+              "sha256": "075b8ab0bfbe9459d1bf21654643473cdbe8804fb045fd4c01f9296b586881a5"
+            },
+            {
+              "partId": "tool_R",
+              "parentId": "forearm_R",
+              "x": 121,
+              "y": 265,
+              "pivot": [
+                190,
+                284
+              ],
+              "z": 16,
+              "file": "MK1/FRONT/parts/tool_R.png",
+              "width": 101,
+              "height": 97,
+              "sha256": "6f071c97090528f96a8e4fa7cd7b6e9ccf17c33cb21be91159f27c25a90758ce"
+            },
+            {
+              "partId": "tool_L",
+              "parentId": "forearm_L",
+              "x": 349,
+              "y": 322,
+              "pivot": [
+                386,
+                339
+              ],
+              "z": 17,
+              "file": "MK1/FRONT/parts/tool_L.png",
+              "width": 72,
+              "height": 79,
+              "sha256": "033d99beeac5f2dae84992d2482041d55bf374daec97c6803efc662d6ecece81"
+            }
+          ],
+          "checkPose": {
+            "head": 2,
+            "forearm_L": -5,
+            "forearm_R": 6,
+            "tool_L": 8,
+            "serviceArm_R": -4,
+            "serviceWrist_L": 6,
+            "serviceTool_L": -4,
+            "serviceTool_R": 4
+          },
+          "preview": {
+            "file": "MK1/FRONT/neutral.png",
+            "width": 560,
+            "height": 530,
+            "sha256": "30a15aac255cafd5e3ded4cddf3c6c64bde20c2b80dc965b4814dc70e81e8659"
+          }
+        },
+        {
+          "viewId": "LEFT",
+          "parts": [
+            {
+              "partId": "serviceArm_R",
+              "parentId": "torso",
+              "x": 156,
+              "y": 188,
+              "pivot": [
+                196,
+                213
+              ],
+              "z": 0,
+              "file": "MK1/LEFT/parts/serviceArm_R.png",
+              "width": 60,
+              "height": 61,
+              "sha256": "e01e1f2c51043b09555509712d8a931aa9f1d1f9851109b1efbc3bf3bec9db87"
+            },
+            {
+              "partId": "serviceWrist_R",
+              "parentId": "serviceArm_R",
+              "x": 139,
+              "y": 163,
+              "pivot": [
+                163,
+                191
+              ],
+              "z": 1,
+              "file": "MK1/LEFT/parts/serviceWrist_R.png",
+              "width": 47,
+              "height": 52,
+              "sha256": "bfc34eb2a1100ff29372da98fc5ba2a0c2593f210f3a3a57d919deafc68a0c10"
+            },
+            {
+              "partId": "serviceTool_R",
+              "parentId": "serviceWrist_R",
+              "x": 127,
+              "y": 98,
+              "pivot": [
+                163,
+                160
+              ],
+              "z": 2,
+              "file": "MK1/LEFT/parts/serviceTool_R.png",
+              "width": 70,
+              "height": 75,
+              "sha256": "b033b8ab9d5d220b418a94283c69f45b4c134ba4fffb550a2537fd99eea9c89b"
+            },
+            {
+              "partId": "serviceArm_L",
+              "parentId": "torso",
+              "x": 348,
+              "y": 182,
+              "pivot": [
+                349,
+                218
+              ],
+              "z": 3,
+              "file": "MK1/LEFT/parts/serviceArm_L.png",
+              "width": 56,
+              "height": 68,
+              "sha256": "ff21e096ddfa7851a11149190ddcfc3fb39ca8fc98cdb8c2d162a3b5435415b6"
+            },
+            {
+              "partId": "serviceWrist_L",
+              "parentId": "serviceArm_L",
+              "x": 361,
+              "y": 164,
+              "pivot": [
+                375,
+                189
+              ],
+              "z": 4,
+              "file": "MK1/LEFT/parts/serviceWrist_L.png",
+              "width": 41,
+              "height": 41,
+              "sha256": "ed409fb9c982e3efcced3db23547bcdc10cfaf4a9f0dc7719ffc36b8e8d5b0a0"
+            },
+            {
+              "partId": "serviceTool_L",
+              "parentId": "serviceWrist_L",
+              "x": 344,
+              "y": 84,
+              "pivot": [
+                372,
+                149
+              ],
+              "z": 5,
+              "file": "MK1/LEFT/parts/serviceTool_L.png",
+              "width": 88,
+              "height": 85,
+              "sha256": "321127052231e289480da30f6659f0b7d494357d7ab9580aa580e3f561e4158e"
+            },
+            {
+              "partId": "shin_R",
+              "parentId": "torso",
+              "x": 191,
+              "y": 331,
+              "pivot": [
+                221,
+                353
+              ],
+              "z": 6,
+              "file": "MK1/LEFT/parts/shin_R.png",
+              "width": 60,
+              "height": 42,
+              "sha256": "511bde1aab3685e516845a8d8b85e811a350d6d593466ef10cc5f18200d411ce"
+            },
+            {
+              "partId": "foot_R",
+              "parentId": "shin_R",
+              "x": 149,
+              "y": 363,
+              "pivot": [
+                211,
+                393
+              ],
+              "z": 7,
+              "file": "MK1/LEFT/parts/foot_R.png",
+              "width": 114,
+              "height": 75,
+              "sha256": "7016d09f4e78abaf630eb08d58dc6fb6b06e11bf7461028a9cd0896fef3a0220"
+            },
+            {
+              "partId": "shin_L",
+              "parentId": "torso",
+              "x": 284,
+              "y": 333,
+              "pivot": [
+                305,
+                351
+              ],
+              "z": 8,
+              "file": "MK1/LEFT/parts/shin_L.png",
+              "width": 49,
+              "height": 39,
+              "sha256": "eeed74383f97bcabf942ee7838e74f9d1a30299ace1463542d736745e991a055"
+            },
+            {
+              "partId": "foot_L",
+              "parentId": "shin_L",
+              "x": 270,
+              "y": 362,
+              "pivot": [
+                315,
+                391
+              ],
+              "z": 9,
+              "file": "MK1/LEFT/parts/foot_L.png",
+              "width": 109,
+              "height": 76,
+              "sha256": "d80e8eb301072fc51f70597e146045c534292f04722ca68ecea381e28037c539"
+            },
+            {
+              "partId": "upperarm_R",
+              "parentId": "torso",
+              "x": 183,
+              "y": 209,
+              "pivot": [
+                213,
+                227
+              ],
+              "z": 10,
+              "file": "MK1/LEFT/parts/upperarm_R.png",
+              "width": 46,
+              "height": 58,
+              "sha256": "c9084e587f158ad65550edda983b28f5f85b389f8878a72aeba57b49367635d2"
+            },
+            {
+              "partId": "forearm_R",
+              "parentId": "upperarm_R",
+              "x": 186,
+              "y": 258,
+              "pivot": [
+                201,
+                272
+              ],
+              "z": 11,
+              "file": "MK1/LEFT/parts/forearm_R.png",
+              "width": 37,
+              "height": 41,
+              "sha256": "35e4623915c7953b875564963c160cffc2c69c2c3156e38f49b3a5c6af1ac0a9"
+            },
+            {
+              "partId": "upperarm_L",
+              "parentId": "torso",
+              "x": 304,
+              "y": 203,
+              "pivot": [
+                324,
+                235
+              ],
+              "z": 12,
+              "file": "MK1/LEFT/parts/upperarm_L.png",
+              "width": 62,
+              "height": 79,
+              "sha256": "befc246fc3953542f25a0f018e047c5f406ad1cd42018e1397e773f1cdaae0d8"
+            },
+            {
+              "partId": "forearm_L",
+              "parentId": "upperarm_L",
+              "x": 328,
+              "y": 264,
+              "pivot": [
+                355,
+                273
+              ],
+              "z": 13,
+              "file": "MK1/LEFT/parts/forearm_L.png",
+              "width": 67,
+              "height": 63,
+              "sha256": "9637a5502d089cda253417b832426f865aa338c9155a452def20622f326d141d"
+            },
+            {
+              "partId": "torso",
+              "parentId": null,
+              "x": 127,
+              "y": 84,
+              "pivot": [
+                272,
+                320
+              ],
+              "z": 14,
+              "file": "MK1/LEFT/parts/torso.png",
+              "width": 299,
+              "height": 341,
+              "sha256": "dcadef8c55d15a97218727e55624f840ead8c0dbb075deefac0c2df3940c2647"
+            },
+            {
+              "partId": "head",
+              "parentId": "torso",
+              "x": 186,
+              "y": 98,
+              "pivot": [
+                264,
+                216
+              ],
+              "z": 15,
+              "file": "MK1/LEFT/parts/head.png",
+              "width": 166,
+              "height": 134,
+              "sha256": "31ed274d8a655587167cdcd6793b72d44b7238725c879038b5ef299985021a1c"
+            },
+            {
+              "partId": "tool_R",
+              "parentId": "forearm_R",
+              "x": 131,
+              "y": 264,
+              "pivot": [
+                186,
+                284
+              ],
+              "z": 16,
+              "file": "MK1/LEFT/parts/tool_R.png",
+              "width": 88,
+              "height": 91,
+              "sha256": "0b7c4b8ecff4064b6fb61feefade46babc0508e1cd3c9dcdb0bde6b620c177f0"
+            },
+            {
+              "partId": "tool_L",
+              "parentId": "forearm_L",
+              "x": 329,
+              "y": 318,
+              "pivot": [
+                364,
+                327
+              ],
+              "z": 17,
+              "file": "MK1/LEFT/parts/tool_L.png",
+              "width": 73,
+              "height": 64,
+              "sha256": "4bfab1ec9234b4ae8e393deba29413ddfcfecb0012a4dc77a191500400d202e9"
+            }
+          ],
+          "checkPose": {
+            "head": -2,
+            "forearm_R": 5,
+            "forearm_L": -4,
+            "tool_L": 6,
+            "serviceArm_R": -3,
+            "serviceWrist_L": 5,
+            "serviceTool_R": 4,
+            "serviceTool_L": -4
+          },
+          "preview": {
+            "file": "MK1/LEFT/neutral.png",
+            "width": 560,
+            "height": 530,
+            "sha256": "2eb61b2ce137c9d3414257a8e2eff137ac1a8c219cab1c597f525968caa8351b"
+          }
+        },
+        {
+          "viewId": "RIGHT",
+          "parts": [
+            {
+              "partId": "serviceArm_R",
+              "parentId": "torso",
+              "x": 154,
+              "y": 185,
+              "pivot": [
+                200,
+                218
+              ],
+              "z": 0,
+              "file": "MK1/RIGHT/parts/serviceArm_R.png",
+              "width": 56,
+              "height": 60,
+              "sha256": "bccd4819a5ea90d9b16915c4f994137cbc8520d70a24ee63bdfa956b502301f4"
+            },
+            {
+              "partId": "serviceWrist_R",
+              "parentId": "serviceArm_R",
+              "x": 139,
+              "y": 156,
+              "pivot": [
+                163,
+                188
+              ],
+              "z": 1,
+              "file": "MK1/RIGHT/parts/serviceWrist_R.png",
+              "width": 48,
+              "height": 54,
+              "sha256": "c1a842ca4ae0798845b395821dc5fb19b7b233b0dac42eb38c86ee18789e33f8"
+            },
+            {
+              "partId": "serviceTool_R",
+              "parentId": "serviceWrist_R",
+              "x": 124,
+              "y": 84,
+              "pivot": [
+                161,
+                151
+              ],
+              "z": 2,
+              "file": "MK1/RIGHT/parts/serviceTool_R.png",
+              "width": 79,
+              "height": 80,
+              "sha256": "da2b35d7e0f4ae6553cfea8fc6638edec207d4a2ea071656f06aa665883baabd"
+            },
+            {
+              "partId": "serviceArm_L",
+              "parentId": "torso",
+              "x": 338,
+              "y": 182,
+              "pivot": [
+                353,
+                219
+              ],
+              "z": 3,
+              "file": "MK1/RIGHT/parts/serviceArm_L.png",
+              "width": 63,
+              "height": 63,
+              "sha256": "66bb2d0d9ae113302bc2685e1e040afcfee017363a251686ff968e177e521d87"
+            },
+            {
+              "partId": "serviceWrist_L",
+              "parentId": "serviceArm_L",
+              "x": 367,
+              "y": 168,
+              "pivot": [
+                379,
+                188
+              ],
+              "z": 4,
+              "file": "MK1/RIGHT/parts/serviceWrist_L.png",
+              "width": 36,
+              "height": 36,
+              "sha256": "d603294fa69d82df9f31a31d675487835c552360391ec78bea4d827e3878b071"
+            },
+            {
+              "partId": "serviceTool_L",
+              "parentId": "serviceWrist_L",
+              "x": 351,
+              "y": 89,
+              "pivot": [
+                382,
+                152
+              ],
+              "z": 5,
+              "file": "MK1/RIGHT/parts/serviceTool_L.png",
+              "width": 84,
+              "height": 84,
+              "sha256": "ab0c8bd86d40b194b3aa4f22d27e376b80116fd794c3d4663bf0f1b6c5b78bab"
+            },
+            {
+              "partId": "shin_R",
+              "parentId": "torso",
+              "x": 217,
+              "y": 331,
+              "pivot": [
+                260,
+                355
+              ],
+              "z": 6,
+              "file": "MK1/RIGHT/parts/shin_R.png",
+              "width": 63,
+              "height": 46,
+              "sha256": "1b851390064929f6bd0d5f160e00844475209539b61f44ab90d4a8944f67b3ed"
+            },
+            {
+              "partId": "foot_R",
+              "parentId": "shin_R",
+              "x": 174,
+              "y": 362,
+              "pivot": [
+                230,
+                391
+              ],
+              "z": 7,
+              "file": "MK1/RIGHT/parts/foot_R.png",
+              "width": 94,
+              "height": 76,
+              "sha256": "5d483e14551406a29761c5e28f708b9c9ea1ce8bfbef8c401bc12c665f4130e2"
+            },
+            {
+              "partId": "shin_L",
+              "parentId": "torso",
+              "x": 293,
+              "y": 333,
+              "pivot": [
+                326,
+                354
+              ],
+              "z": 8,
+              "file": "MK1/RIGHT/parts/shin_L.png",
+              "width": 56,
+              "height": 44,
+              "sha256": "1243c84d4a963539e2e8a2b74ca4a8fb390921ae4ad224b67bd29dd5324b9778"
+            },
+            {
+              "partId": "foot_L",
+              "parentId": "shin_L",
+              "x": 281,
+              "y": 372,
+              "pivot": [
+                318,
+                399
+              ],
+              "z": 9,
+              "file": "MK1/RIGHT/parts/foot_L.png",
+              "width": 119,
+              "height": 66,
+              "sha256": "38daba0b132d675f8ac8c132dcbeaeed9c8e173e8560db730204c1f217d3ab43"
+            },
+            {
+              "partId": "upperarm_R",
+              "parentId": "torso",
+              "x": 185,
+              "y": 202,
+              "pivot": [
+                225,
+                232
+              ],
+              "z": 10,
+              "file": "MK1/RIGHT/parts/upperarm_R.png",
+              "width": 74,
+              "height": 64,
+              "sha256": "4077fb9b2283b8ec732230c7d8ec9507d3059237284b70910de4f3b09661fde2"
+            },
+            {
+              "partId": "forearm_R",
+              "parentId": "upperarm_R",
+              "x": 194,
+              "y": 254,
+              "pivot": [
+                209,
+                270
+              ],
+              "z": 11,
+              "file": "MK1/RIGHT/parts/forearm_R.png",
+              "width": 43,
+              "height": 27,
+              "sha256": "5d74624ceb66be50ece188a0380b0bc335695e4772d4c097a3d50796a7af4845"
+            },
+            {
+              "partId": "upperarm_L",
+              "parentId": "torso",
+              "x": 315,
+              "y": 205,
+              "pivot": [
+                334,
+                231
+              ],
+              "z": 12,
+              "file": "MK1/RIGHT/parts/upperarm_L.png",
+              "width": 60,
+              "height": 77,
+              "sha256": "6c8421f9c3c732768ee6a287207f557a4d07f1ff2406b49c297c68a94418c88e"
+            },
+            {
+              "partId": "forearm_L",
+              "parentId": "upperarm_L",
+              "x": 350,
+              "y": 268,
+              "pivot": [
+                364,
+                277
+              ],
+              "z": 13,
+              "file": "MK1/RIGHT/parts/forearm_L.png",
+              "width": 56,
+              "height": 61,
+              "sha256": "c94d414246997098e51a0190cfd969e9434faaf7166970079a78817f69cbfd97"
+            },
+            {
+              "partId": "torso",
+              "parentId": null,
+              "x": 133,
+              "y": 84,
+              "pivot": [
+                274,
+                317
+              ],
+              "z": 14,
+              "file": "MK1/RIGHT/parts/torso.png",
+              "width": 299,
+              "height": 354,
+              "sha256": "23560045146199d1ea0ae853cfeef861895aed11ebd5689cf50e0dabd23983a3"
+            },
+            {
+              "partId": "head",
+              "parentId": "torso",
+              "x": 199,
+              "y": 92,
+              "pivot": [
+                274,
+                213
+              ],
+              "z": 15,
+              "file": "MK1/RIGHT/parts/head.png",
+              "width": 162,
+              "height": 136,
+              "sha256": "f29823aa6c242176d4716c07a0a2c04c3de00663aa9eb359e9cf5e54c259d3f7"
+            },
+            {
+              "partId": "tool_R",
+              "parentId": "forearm_R",
+              "x": 145,
+              "y": 262,
+              "pivot": [
+                210,
+                280
+              ],
+              "z": 16,
+              "file": "MK1/RIGHT/parts/tool_R.png",
+              "width": 100,
+              "height": 91,
+              "sha256": "310bf33026b8f70618fa437e9437be7a8930c0a338ef2ec5ea29409a12d81fe1"
+            },
+            {
+              "partId": "tool_L",
+              "parentId": "forearm_L",
+              "x": 352,
+              "y": 316,
+              "pivot": [
+                386,
+                327
+              ],
+              "z": 17,
+              "file": "MK1/RIGHT/parts/tool_L.png",
+              "width": 67,
+              "height": 63,
+              "sha256": "59865895663a42987f79047acd485f6c0f91e07a7e39bf48c0e7a3518d0df7cf"
+            }
+          ],
+          "checkPose": {
+            "head": 2,
+            "forearm_R": -5,
+            "forearm_L": 5,
+            "tool_L": -6,
+            "serviceArm_R": 4,
+            "serviceWrist_L": -5,
+            "serviceTool_R": -4,
+            "serviceTool_L": 4
+          },
+          "preview": {
+            "file": "MK1/RIGHT/neutral.png",
+            "width": 560,
+            "height": 530,
+            "sha256": "27e89f91ddcbc33fa96344242b0a1a5a9caab59b998d07ca5ef4816330ce986e"
+          }
+        }
+      ]
+    }
+  ]
+}
