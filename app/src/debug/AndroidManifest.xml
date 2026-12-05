@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <activity android:name=".KartoRigActivity" android:exported="false" />
         <activity android:name=".KliuchRigActivity" android:exported="false" />
     </application>
 </manifest>

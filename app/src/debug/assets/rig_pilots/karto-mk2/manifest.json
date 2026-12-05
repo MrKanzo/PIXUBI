@@ -1,0 +1,961 @@
+{
+  "schemaVersion": 1,
+  "packageVersion": "0.1.0-roster",
+  "forms": [
+    {
+      "characterId": "KARTO",
+      "webId": "karto",
+      "stageId": "MK2",
+      "anchorKind": "grounded",
+      "anchor": [
+        288,
+        447
+      ],
+      "canvas": {
+        "width": 576,
+        "height": 560
+      },
+      "views": [
+        {
+          "viewId": "FRONT",
+          "parts": [
+            {
+              "partId": "torso",
+              "parentId": null,
+              "x": 155,
+              "y": 91,
+              "pivot": [
+                284,
+                263
+              ],
+              "z": 0,
+              "file": "KARTO/MK2/FRONT/parts/torso.png",
+              "width": 265,
+              "height": 359,
+              "sha256": "e6229372a74eeca2aa2724235095b3629872f5558473933122ac09ce72058b35"
+            },
+            {
+              "partId": "ring",
+              "parentId": "torso",
+              "x": 221,
+              "y": 91,
+              "pivot": [
+                296,
+                206
+              ],
+              "z": 1,
+              "file": "KARTO/MK2/FRONT/parts/ring.png",
+              "width": 148,
+              "height": 112,
+              "sha256": "f9d27a14c1a5fb75ebdae908c04372e3c865808c0452af1fb32e5f7b3a56caf3"
+            },
+            {
+              "partId": "backpack",
+              "parentId": "torso",
+              "x": 226,
+              "y": 173,
+              "pivot": [
+                335,
+                244
+              ],
+              "z": 2,
+              "file": "KARTO/MK2/FRONT/parts/backpack.png",
+              "width": 170,
+              "height": 113,
+              "sha256": "b83b354857870d5ee76fc11c71ce7e9ab39febaa76034f888a423873ed099ce7"
+            },
+            {
+              "partId": "strut_L",
+              "parentId": "backpack",
+              "x": 327,
+              "y": 266,
+              "pivot": [
+                345,
+                272
+              ],
+              "z": 3,
+              "file": "KARTO/MK2/FRONT/parts/strut_L.png",
+              "width": 93,
+              "height": 173,
+              "sha256": "b9631f8f0400a65e775af2055e1d6167d85d0d1783427d412a469208cab6f341"
+            },
+            {
+              "partId": "strut_R",
+              "parentId": "backpack",
+              "x": 155,
+              "y": 267,
+              "pivot": [
+                234,
+                274
+              ],
+              "z": 4,
+              "file": "KARTO/MK2/FRONT/parts/strut_R.png",
+              "width": 83,
+              "height": 167,
+              "sha256": "43f2cb141ad1fc14516d11d70d52b0f289ac00481151e119ffbeeeb0874427bc"
+            },
+            {
+              "partId": "thigh_L",
+              "parentId": "torso",
+              "x": 281,
+              "y": 279,
+              "pivot": [
+                284,
+                284
+              ],
+              "z": 5,
+              "file": "KARTO/MK2/FRONT/parts/thigh_L.png",
+              "width": 45,
+              "height": 68,
+              "sha256": "440e0ef5a7950793576363b5d9fc733caedca1555cd05f3fc3007dfd1ca39686"
+            },
+            {
+              "partId": "shin_L",
+              "parentId": "thigh_L",
+              "x": 283,
+              "y": 335,
+              "pivot": [
+                299,
+                349
+              ],
+              "z": 6,
+              "file": "KARTO/MK2/FRONT/parts/shin_L.png",
+              "width": 58,
+              "height": 54,
+              "sha256": "78e688c0e7b26a165eedfc54e8305c332aa695cc687cf80e01b7a44f6aff6b76"
+            },
+            {
+              "partId": "foot_L",
+              "parentId": "shin_L",
+              "x": 299,
+              "y": 376,
+              "pivot": [
+                328,
+                387
+              ],
+              "z": 7,
+              "file": "KARTO/MK2/FRONT/parts/foot_L.png",
+              "width": 58,
+              "height": 56,
+              "sha256": "be26b041fdc58faea4706024b4599874de51238df208ed4d859fef3c69885f05"
+            },
+            {
+              "partId": "thigh_R",
+              "parentId": "torso",
+              "x": 234,
+              "y": 276,
+              "pivot": [
+                260,
+                290
+              ],
+              "z": 8,
+              "file": "KARTO/MK2/FRONT/parts/thigh_R.png",
+              "width": 61,
+              "height": 80,
+              "sha256": "690183742945e9f60c5fb84f90f635da6e3fb0e590a47e9cd4907bfd2f3f017c"
+            },
+            {
+              "partId": "shin_R",
+              "parentId": "thigh_R",
+              "x": 229,
+              "y": 338,
+              "pivot": [
+                253,
+                348
+              ],
+              "z": 9,
+              "file": "KARTO/MK2/FRONT/parts/shin_R.png",
+              "width": 46,
+              "height": 60,
+              "sha256": "2e14385e821f64e50ffef4c7c4de74664bb7d0fa6d5608ad7680194f86b603b0"
+            },
+            {
+              "partId": "foot_R",
+              "parentId": "shin_R",
+              "x": 200,
+              "y": 391,
+              "pivot": [
+                242,
+                401
+              ],
+              "z": 10,
+              "file": "KARTO/MK2/FRONT/parts/foot_R.png",
+              "width": 72,
+              "height": 60,
+              "sha256": "e09b7972df1173a1827ad1ded4f36f351c291cd5a15ff68ed63a29036277abf9"
+            },
+            {
+              "partId": "head",
+              "parentId": "torso",
+              "x": 246,
+              "y": 125,
+              "pivot": [
+                287,
+                191
+              ],
+              "z": 11,
+              "file": "KARTO/MK2/FRONT/parts/head.png",
+              "width": 76,
+              "height": 73,
+              "sha256": "1fbb092b6eda228134941c206807055d64dc9c8ce7f9a08dfc7fbca1562e7b9a"
+            },
+            {
+              "partId": "upperarm_R",
+              "parentId": "torso",
+              "x": 207,
+              "y": 200,
+              "pivot": [
+                253,
+                216
+              ],
+              "z": 12,
+              "file": "KARTO/MK2/FRONT/parts/upperarm_R.png",
+              "width": 60,
+              "height": 35,
+              "sha256": "f556efe9422956d10b54fe75372cbc7472f5d475f4789943826ae6d25942349c"
+            },
+            {
+              "partId": "forearm_R",
+              "parentId": "upperarm_R",
+              "x": 187,
+              "y": 186,
+              "pivot": [
+                209,
+                218
+              ],
+              "z": 13,
+              "file": "KARTO/MK2/FRONT/parts/forearm_R.png",
+              "width": 40,
+              "height": 49,
+              "sha256": "f0e84200881f584e1b2420bf6495ea126b00f6008aaa7f9fc1733b4b23001d85"
+            },
+            {
+              "partId": "hand_R",
+              "parentId": "forearm_R",
+              "x": 190,
+              "y": 184,
+              "pivot": [
+                205,
+                187
+              ],
+              "z": 14,
+              "file": "KARTO/MK2/FRONT/parts/hand_R.png",
+              "width": 31,
+              "height": 25,
+              "sha256": "29b1bf79b9590ccefc0f6a51ea43841b3a2bb727b1483c94a6aa2f9fdd2cde16"
+            },
+            {
+              "partId": "viewer",
+              "parentId": "hand_R",
+              "x": 187,
+              "y": 144,
+              "pivot": [
+                209,
+                170
+              ],
+              "z": 15,
+              "file": "KARTO/MK2/FRONT/parts/viewer.png",
+              "width": 73,
+              "height": 45,
+              "sha256": "e21d92ff7bc15f29c0b9789f79e2a4dcbd486d393ca4f0ccb25ea7778b892125"
+            },
+            {
+              "partId": "upperarm_L",
+              "parentId": "torso",
+              "x": 300,
+              "y": 193,
+              "pivot": [
+                310,
+                212
+              ],
+              "z": 16,
+              "file": "KARTO/MK2/FRONT/parts/upperarm_L.png",
+              "width": 44,
+              "height": 58,
+              "sha256": "eb5c0db00ed18633c64164b2d4a11aa4c647727a0ea6763b64bedbdfbb8b32d8"
+            },
+            {
+              "partId": "forearm_L",
+              "parentId": "upperarm_L",
+              "x": 307,
+              "y": 248,
+              "pivot": [
+                325,
+                263
+              ],
+              "z": 17,
+              "file": "KARTO/MK2/FRONT/parts/forearm_L.png",
+              "width": 37,
+              "height": 36,
+              "sha256": "536e3678976f6a61b7817ffde8a6b7c25ea6e76baac83a869967ebfce8394ff9"
+            },
+            {
+              "partId": "hand_L",
+              "parentId": "forearm_L",
+              "x": 279,
+              "y": 250,
+              "pivot": [
+                295,
+                267
+              ],
+              "z": 18,
+              "file": "KARTO/MK2/FRONT/parts/hand_L.png",
+              "width": 35,
+              "height": 36,
+              "sha256": "48beac6d50dcd2f9c738bc9ac18fc2f427f6ef94343966de689004cc012ec201"
+            },
+            {
+              "partId": "tablet",
+              "parentId": "hand_L",
+              "x": 224,
+              "y": 229,
+              "pivot": [
+                280,
+                261
+              ],
+              "z": 19,
+              "file": "KARTO/MK2/FRONT/parts/tablet.png",
+              "width": 64,
+              "height": 53,
+              "sha256": "5a64314000a06cf37b29b47ebec5503f2462be9f15ba490de2bff44ec3392471"
+            }
+          ],
+          "checkPose": {
+            "head": 3,
+            "ring": 1,
+            "strut_R": 2,
+            "strut_L": -2,
+            "forearm_L": 5,
+            "forearm_R": -5,
+            "shin_R": 3,
+            "shin_L": -3,
+            "hand_L": 2,
+            "hand_R": -2
+          },
+          "preview": {
+            "file": "KARTO/MK2/FRONT/neutral.png",
+            "width": 576,
+            "height": 560,
+            "sha256": "5ac2e38062c8698e8825a114494c8662ba1fcb724035237d5c3691fbb4cf1594"
+          }
+        },
+        {
+          "viewId": "LEFT",
+          "parts": [
+            {
+              "partId": "torso",
+              "parentId": null,
+              "x": 175,
+              "y": 87,
+              "pivot": [
+                284,
+                263
+              ],
+              "z": 0,
+              "file": "KARTO/MK2/LEFT/parts/torso.png",
+              "width": 207,
+              "height": 358,
+              "sha256": "d8653802ff59b1a0d897c76de5370318e29811bc2f10cc444a55ab0ce6fd4c5b"
+            },
+            {
+              "partId": "ring",
+              "parentId": "torso",
+              "x": 277,
+              "y": 82,
+              "pivot": [
+                296,
+                200
+              ],
+              "z": 1,
+              "file": "KARTO/MK2/LEFT/parts/ring.png",
+              "width": 83,
+              "height": 113,
+              "sha256": "1822fdbe6152c2294694d2998aaa89ccc0487c7b49a08a5172065535d2308f0d"
+            },
+            {
+              "partId": "backpack",
+              "parentId": "torso",
+              "x": 287,
+              "y": 166,
+              "pivot": [
+                307,
+                231
+              ],
+              "z": 2,
+              "file": "KARTO/MK2/LEFT/parts/backpack.png",
+              "width": 97,
+              "height": 125,
+              "sha256": "4885c72d48ad2a9c0145a9bbb7e7b999a37f039bdd78bbbf7cb22e507f8f710c"
+            },
+            {
+              "partId": "strut_R",
+              "parentId": "backpack",
+              "x": 302,
+              "y": 274,
+              "pivot": [
+                313,
+                284
+              ],
+              "z": 3,
+              "file": "KARTO/MK2/LEFT/parts/strut_R.png",
+              "width": 25,
+              "height": 148,
+              "sha256": "7edddc5de8037368a801f64dcd8ac74b12c845e8a2c3f2a95632ed9ed4fd95cd"
+            },
+            {
+              "partId": "strut_L",
+              "parentId": "backpack",
+              "x": 330,
+              "y": 270,
+              "pivot": [
+                339,
+                283
+              ],
+              "z": 4,
+              "file": "KARTO/MK2/LEFT/parts/strut_L.png",
+              "width": 71,
+              "height": 177,
+              "sha256": "3c303aff2418e73090f35e1a69cad32d296b0591e215c3a61be647c2a1a8e20c"
+            },
+            {
+              "partId": "thigh_R",
+              "parentId": "torso",
+              "x": 277,
+              "y": 273,
+              "pivot": [
+                282,
+                285
+              ],
+              "z": 5,
+              "file": "KARTO/MK2/LEFT/parts/thigh_R.png",
+              "width": 33,
+              "height": 62,
+              "sha256": "10f02de6bd0364d08ede87ed9f6e75d2e89d650468075fd2c3ee070976250119"
+            },
+            {
+              "partId": "shin_R",
+              "parentId": "thigh_R",
+              "x": 275,
+              "y": 335,
+              "pivot": [
+                284,
+                344
+              ],
+              "z": 6,
+              "file": "KARTO/MK2/LEFT/parts/shin_R.png",
+              "width": 35,
+              "height": 54,
+              "sha256": "6d94335de33cf8641dc76df1485c3a2a751361dd53eb3f7119e079618f91e793"
+            },
+            {
+              "partId": "foot_R",
+              "parentId": "shin_R",
+              "x": 278,
+              "y": 381,
+              "pivot": [
+                289,
+                399
+              ],
+              "z": 7,
+              "file": "KARTO/MK2/LEFT/parts/foot_R.png",
+              "width": 41,
+              "height": 51,
+              "sha256": "85677daf2e353519adf1ab8326dd4f59ef0df36935a9b417d5f3e16fc65e0148"
+            },
+            {
+              "partId": "thigh_L",
+              "parentId": "torso",
+              "x": 235,
+              "y": 272,
+              "pivot": [
+                259,
+                283
+              ],
+              "z": 8,
+              "file": "KARTO/MK2/LEFT/parts/thigh_L.png",
+              "width": 60,
+              "height": 67,
+              "sha256": "a038b240b6822713b2a63a38a59a2be720abdc3aafd68eecc3908f7e883bd3a0"
+            },
+            {
+              "partId": "shin_L",
+              "parentId": "thigh_L",
+              "x": 238,
+              "y": 328,
+              "pivot": [
+                252,
+                344
+              ],
+              "z": 9,
+              "file": "KARTO/MK2/LEFT/parts/shin_L.png",
+              "width": 45,
+              "height": 68,
+              "sha256": "b8f1dfc7ae74e3c200b4892b3dece9722b1a4aa2235c599bd3af9cbc7f4587d3"
+            },
+            {
+              "partId": "foot_L",
+              "parentId": "shin_L",
+              "x": 210,
+              "y": 394,
+              "pivot": [
+                256,
+                408
+              ],
+              "z": 10,
+              "file": "KARTO/MK2/LEFT/parts/foot_L.png",
+              "width": 86,
+              "height": 56,
+              "sha256": "479d2c867fd22efa59d6e79b9572b3dd5bb5fe1dd8f7f275e94f0c8118dba721"
+            },
+            {
+              "partId": "head",
+              "parentId": "torso",
+              "x": 229,
+              "y": 123,
+              "pivot": [
+                266,
+                195
+              ],
+              "z": 11,
+              "file": "KARTO/MK2/LEFT/parts/head.png",
+              "width": 77,
+              "height": 81,
+              "sha256": "64bd53138f7c50e8fc27f8fbeb3229c07bd85bd53e6e5b0cdf13bd5ba445b94e"
+            },
+            {
+              "partId": "forearm_R",
+              "parentId": "torso",
+              "x": 216,
+              "y": 195,
+              "pivot": [
+                233,
+                218
+              ],
+              "z": 12,
+              "file": "KARTO/MK2/LEFT/parts/forearm_R.png",
+              "width": 30,
+              "height": 43,
+              "sha256": "530689894ba90669e71e2bdb95742b49597a7cd3e9a8de79b2d00642e6a51bf9"
+            },
+            {
+              "partId": "hand_R",
+              "parentId": "forearm_R",
+              "x": 208,
+              "y": 191,
+              "pivot": [
+                219,
+                195
+              ],
+              "z": 13,
+              "file": "KARTO/MK2/LEFT/parts/hand_R.png",
+              "width": 27,
+              "height": 19,
+              "sha256": "1c8ce6f5b00a4506c26bb5140eae95ce1c5c67a0ddbf99910a831ed2e56dee72"
+            },
+            {
+              "partId": "viewer",
+              "parentId": "hand_R",
+              "x": 188,
+              "y": 157,
+              "pivot": [
+                215,
+                181
+              ],
+              "z": 14,
+              "file": "KARTO/MK2/LEFT/parts/viewer.png",
+              "width": 59,
+              "height": 39,
+              "sha256": "0d352f66a892e44ef63e7e3323ea335ce2d2964d058494343d43ed841dc4f2e4"
+            },
+            {
+              "partId": "upperarm_L",
+              "parentId": "torso",
+              "x": 264,
+              "y": 197,
+              "pivot": [
+                280,
+                212
+              ],
+              "z": 15,
+              "file": "KARTO/MK2/LEFT/parts/upperarm_L.png",
+              "width": 43,
+              "height": 51,
+              "sha256": "50930f39d1b80b15128ea9fc216231e6ddae71ac568565cf19582e75d228d0bc"
+            },
+            {
+              "partId": "forearm_L",
+              "parentId": "upperarm_L",
+              "x": 239,
+              "y": 238,
+              "pivot": [
+                282,
+                252
+              ],
+              "z": 16,
+              "file": "KARTO/MK2/LEFT/parts/forearm_L.png",
+              "width": 60,
+              "height": 39,
+              "sha256": "7dd2bac9b40e6e4555323571bcf561652a9b3d9b1d11a3033b45951d75df42a6"
+            },
+            {
+              "partId": "hand_L",
+              "parentId": "forearm_L",
+              "x": 226,
+              "y": 244,
+              "pivot": [
+                238,
+                258
+              ],
+              "z": 17,
+              "file": "KARTO/MK2/LEFT/parts/hand_L.png",
+              "width": 30,
+              "height": 31,
+              "sha256": "513e286c8bb32ed147e32969d27aeb6c2fef2ffd166b7e54b1b23ebd9193c60a"
+            },
+            {
+              "partId": "tablet",
+              "parentId": "hand_L",
+              "x": 178,
+              "y": 224,
+              "pivot": [
+                226,
+                256
+              ],
+              "z": 18,
+              "file": "KARTO/MK2/LEFT/parts/tablet.png",
+              "width": 57,
+              "height": 52,
+              "sha256": "80e2f2a638b10822db61a20a9bc47760620b59156180986a043fe96b0239c4d7"
+            }
+          ],
+          "checkPose": {
+            "head": 3,
+            "ring": 1,
+            "strut_R": 2,
+            "strut_L": -2,
+            "forearm_L": 5,
+            "forearm_R": -5,
+            "shin_R": 3,
+            "shin_L": -3,
+            "hand_L": 2,
+            "hand_R": -2
+          },
+          "preview": {
+            "file": "KARTO/MK2/LEFT/neutral.png",
+            "width": 576,
+            "height": 560,
+            "sha256": "e3d11230db01818b9fe13b754019b22cc28c4f1eaf90c6b50e5e56186520bc85"
+          }
+        },
+        {
+          "viewId": "RIGHT",
+          "parts": [
+            {
+              "partId": "torso",
+              "parentId": null,
+              "x": 184,
+              "y": 82,
+              "pivot": [
+                284,
+                263
+              ],
+              "z": 0,
+              "file": "KARTO/MK2/RIGHT/parts/torso.png",
+              "width": 219,
+              "height": 367,
+              "sha256": "3609da07722626d9b3213479628c94af0b0e32d5e3a73bf556ae822d7eec50be"
+            },
+            {
+              "partId": "ring",
+              "parentId": "torso",
+              "x": 205,
+              "y": 106,
+              "pivot": [
+                256,
+                198
+              ],
+              "z": 1,
+              "file": "KARTO/MK2/RIGHT/parts/ring.png",
+              "width": 67,
+              "height": 95,
+              "sha256": "afc64f2364fb5d143d71b7b27bf6c8914dc1736941ce69733dd3db709f312e6e"
+            },
+            {
+              "partId": "backpack",
+              "parentId": "torso",
+              "x": 214,
+              "y": 194,
+              "pivot": [
+                269,
+                248
+              ],
+              "z": 2,
+              "file": "KARTO/MK2/RIGHT/parts/backpack.png",
+              "width": 65,
+              "height": 98,
+              "sha256": "0020f3e7f562f686ce43de7de9855d3aed203a9e076e7c7a42127392a37c3fcf"
+            },
+            {
+              "partId": "strut_L",
+              "parentId": "backpack",
+              "x": 173,
+              "y": 265,
+              "pivot": [
+                245,
+                273
+              ],
+              "z": 3,
+              "file": "KARTO/MK2/RIGHT/parts/strut_L.png",
+              "width": 87,
+              "height": 183,
+              "sha256": "54ad83534807f3842006c24ad199fed155db8d1269683eee44dc1be81623862b"
+            },
+            {
+              "partId": "strut_R",
+              "parentId": "backpack",
+              "x": 247,
+              "y": 274,
+              "pivot": [
+                269,
+                280
+              ],
+              "z": 4,
+              "file": "KARTO/MK2/RIGHT/parts/strut_R.png",
+              "width": 32,
+              "height": 157,
+              "sha256": "641ca0670417e85ec543f75dc47809db6c7b0eebef39b2cf5a02db0c0b03b2e4"
+            },
+            {
+              "partId": "thigh_L",
+              "parentId": "torso",
+              "x": 264,
+              "y": 281,
+              "pivot": [
+                282,
+                290
+              ],
+              "z": 5,
+              "file": "KARTO/MK2/RIGHT/parts/thigh_L.png",
+              "width": 40,
+              "height": 67,
+              "sha256": "e5111107f5b9bd4a26f9c392e1a18e210c7ab694844d2cbb8acdfead62bcf43e"
+            },
+            {
+              "partId": "shin_L",
+              "parentId": "thigh_L",
+              "x": 254,
+              "y": 334,
+              "pivot": [
+                292,
+                346
+              ],
+              "z": 6,
+              "file": "KARTO/MK2/RIGHT/parts/shin_L.png",
+              "width": 55,
+              "height": 76,
+              "sha256": "91d4d7b6b12cfcf91076edc26c8cb3533ced964f4b22c0baa6269b1f4502ec23"
+            },
+            {
+              "partId": "foot_L",
+              "parentId": "shin_L",
+              "x": 245,
+              "y": 388,
+              "pivot": [
+                267,
+                399
+              ],
+              "z": 7,
+              "file": "KARTO/MK2/RIGHT/parts/foot_L.png",
+              "width": 55,
+              "height": 40,
+              "sha256": "cee7c5de4638ab8875212480e6285cb32c1721860d85f528edda877422479060"
+            },
+            {
+              "partId": "thigh_R",
+              "parentId": "torso",
+              "x": 285,
+              "y": 270,
+              "pivot": [
+                313,
+                285
+              ],
+              "z": 8,
+              "file": "KARTO/MK2/RIGHT/parts/thigh_R.png",
+              "width": 69,
+              "height": 78,
+              "sha256": "9d23585157818d0f269cfd7a408883a18fbeb588efc9f72ebb1d77cb7353b40d"
+            },
+            {
+              "partId": "shin_R",
+              "parentId": "thigh_R",
+              "x": 305,
+              "y": 321,
+              "pivot": [
+                338,
+                345
+              ],
+              "z": 9,
+              "file": "KARTO/MK2/RIGHT/parts/shin_R.png",
+              "width": 52,
+              "height": 84,
+              "sha256": "88e12e632411e7e5fbc243b56876c12773bcf614e1930cf32c864a72d09a6e95"
+            },
+            {
+              "partId": "foot_R",
+              "parentId": "shin_R",
+              "x": 299,
+              "y": 392,
+              "pivot": [
+                321,
+                405
+              ],
+              "z": 10,
+              "file": "KARTO/MK2/RIGHT/parts/foot_R.png",
+              "width": 92,
+              "height": 58,
+              "sha256": "2306102dd0965be29db00bb5467d0857ab3b2262af56f8249285c5accfcc91db"
+            },
+            {
+              "partId": "head",
+              "parentId": "torso",
+              "x": 273,
+              "y": 125,
+              "pivot": [
+                306,
+                195
+              ],
+              "z": 11,
+              "file": "KARTO/MK2/RIGHT/parts/head.png",
+              "width": 75,
+              "height": 78,
+              "sha256": "5b88b2136d96f88195499b0729e077281c90108414529dd4d2717f7e69a740fc"
+            },
+            {
+              "partId": "upperarm_L",
+              "parentId": "torso",
+              "x": 273,
+              "y": 197,
+              "pivot": [
+                291,
+                215
+              ],
+              "z": 12,
+              "file": "KARTO/MK2/RIGHT/parts/upperarm_L.png",
+              "width": 61,
+              "height": 45,
+              "sha256": "1fe4ec6d3dee657427a8e10220b9f4e11728f02b81de944eafee148c382c3601"
+            },
+            {
+              "partId": "forearm_L",
+              "parentId": "upperarm_L",
+              "x": 289,
+              "y": 234,
+              "pivot": [
+                300,
+                245
+              ],
+              "z": 13,
+              "file": "KARTO/MK2/RIGHT/parts/forearm_L.png",
+              "width": 38,
+              "height": 30,
+              "sha256": "7f8bc60e2ca4c0cca7364e1bb60ba9331e1a8102a70941cc477b99265351103d"
+            },
+            {
+              "partId": "hand_L",
+              "parentId": "forearm_L",
+              "x": 323,
+              "y": 236,
+              "pivot": [
+                337,
+                248
+              ],
+              "z": 14,
+              "file": "KARTO/MK2/RIGHT/parts/hand_L.png",
+              "width": 21,
+              "height": 31,
+              "sha256": "7fdaa0ac038acaf1f257b01ad9107591f3b6d9205ed5dd7a47d6891106b0f00d"
+            },
+            {
+              "partId": "tablet",
+              "parentId": "hand_L",
+              "x": 335,
+              "y": 214,
+              "pivot": [
+                348,
+                248
+              ],
+              "z": 15,
+              "file": "KARTO/MK2/RIGHT/parts/tablet.png",
+              "width": 65,
+              "height": 54,
+              "sha256": "1521c4404c1f074893859e9c2958f5848f45baedcc1fd5d4d9266c5e5ccc0510"
+            },
+            {
+              "partId": "forearm_R",
+              "parentId": "torso",
+              "x": 328,
+              "y": 191,
+              "pivot": [
+                342,
+                213
+              ],
+              "z": 16,
+              "file": "KARTO/MK2/RIGHT/parts/forearm_R.png",
+              "width": 37,
+              "height": 40,
+              "sha256": "1c32d70bea72d9c3d964babe0a8b39967f21797efee7c3c7842417b0bbb09c84"
+            },
+            {
+              "partId": "hand_R",
+              "parentId": "forearm_R",
+              "x": 343,
+              "y": 177,
+              "pivot": [
+                357,
+                181
+              ],
+              "z": 17,
+              "file": "KARTO/MK2/RIGHT/parts/hand_R.png",
+              "width": 26,
+              "height": 28,
+              "sha256": "66b752826c7f6473d714594784caa0596627b3f95148c430cb2dd6387cdedc89"
+            },
+            {
+              "partId": "viewer",
+              "parentId": "hand_R",
+              "x": 345,
+              "y": 148,
+              "pivot": [
+                367,
+                169
+              ],
+              "z": 18,
+              "file": "KARTO/MK2/RIGHT/parts/viewer.png",
+              "width": 47,
+              "height": 34,
+              "sha256": "ae10f07f6793a8d5958998b6d4f3d6ca51aaccb52b81055d143ae41e7388ca2b"
+            }
+          ],
+          "checkPose": {
+            "head": 1.9500000000000002,
+            "ring": 0.65,
+            "strut_R": 1.3,
+            "strut_L": -1.3,
+            "forearm_L": 3.25,
+            "forearm_R": -3.25,
+            "shin_R": 1.9500000000000002,
+            "shin_L": -1.9500000000000002,
+            "hand_L": 1.3,
+            "hand_R": -1.3
+          },
+          "preview": {
+            "file": "KARTO/MK2/RIGHT/neutral.png",
+            "width": 576,
+            "height": 560,
+            "sha256": "f6d4a83dd78204d55e403ed3a166f033051f55e1120a891350e1e2c74142b948"
+          }
+        }
+      ]
+    }
+  ]
+}

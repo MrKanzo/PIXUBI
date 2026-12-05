@@ -258,6 +258,9 @@ internal fun PixubiSettingsScreen(
                             SettingsMenuRow("⚙", "Robot Lab", "Моделі та анімації") { page = "lab" }
                             SettingsMenuRow("▣", "DEV · 240×240", "KAGE/MK1 · PNG-рухи та Genesis") { page = "espdev" }
                             SettingsMenuRow("◈", "Ангар · 48 форм", "12 веб-роботиків · перегляд імпорту") { page = "hangar" }
+                            if (BuildConfig.DEBUG) SettingsMenuRow("◇", "Карто MK2 · рух рига", "FRONT / LEFT / RIGHT · планшет") {
+                                context.startActivity(android.content.Intent().setClassName(context, "com.pixubi.game.KartoRigActivity"))
+                            }
                             if (BuildConfig.DEBUG) SettingsMenuRow("◇", "Ключик MK1 · риг", "FRONT / LEFT / RIGHT · тест шарів") {
                                 context.startActivity(android.content.Intent().setClassName(context, "com.pixubi.game.KliuchRigActivity"))
                             }
