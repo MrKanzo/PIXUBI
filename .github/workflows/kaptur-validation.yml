@@ -1,5 +1,6 @@
 name: Kaptur signed validation
 on:
+  workflow_dispatch:
   push:
     branches: [android/kage-kaptur-dot]
 permissions:
