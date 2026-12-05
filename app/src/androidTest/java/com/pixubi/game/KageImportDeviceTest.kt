@@ -45,7 +45,7 @@ class KageImportDeviceTest {
     }
 
     @Test fun seedUpgradeFixture() {
-        assertEquals(164L, context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
+        assertEquals(InstrumentationRegistry.getArguments().getString("sourceVersion", "164").toLong(), context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
         assertTrue(context.getSharedPreferences("pixubi_dev", 0).edit().putBoolean("enabled", false).commit())
         WorldStorage.save(context, fixture())
         val pet = GameEngine.hatch(Species.LISYK, Sex.GIRL, Species.LISYK.native, "Архів", 100_000L, Random(7))
@@ -62,7 +62,7 @@ class KageImportDeviceTest {
     }
 
     @Test fun verifyUpgradeAndAllSixAnimations() {
-        assertEquals(166L, context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
+        assertEquals(InstrumentationRegistry.getArguments().getString("targetVersion", "166").toLong(), context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode)
         assertTrue("The previous installation's files must survive", baseline.isFile)
         assertEquals("Every fixture preference must survive install -r", baseline.readText(), snapshot())
         assertEquals(fixture(), WorldStorage.load(context))
