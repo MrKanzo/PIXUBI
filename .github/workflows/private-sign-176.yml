@@ -66,9 +66,10 @@ jobs:
           assert re.fullmatch('[0-9a-f]{64}',data['cipherSha256'])
           print(*chunks,sep='\n')
           PY
+          git -C product fetch --no-tags --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$input_commit"
           : > "$RUNNER_TEMP/overlay.cms"
           while IFS= read -r part; do
-            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/private-input/$part?ref=$input_commit" > "$RUNNER_TEMP/parts/$part"
+            git -C product cat-file blob "$input_commit:private-input/$part" > "$RUNNER_TEMP/parts/$part"
             test "$(wc -c < "$RUNNER_TEMP/parts/$part")" -le 180000
             cat "$RUNNER_TEMP/parts/$part" >> "$RUNNER_TEMP/overlay.cms"
           done < "$RUNNER_TEMP/chunk-names.txt"
