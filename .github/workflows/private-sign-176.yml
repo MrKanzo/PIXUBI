@@ -1,0 +1,138 @@
+name: Private Android signing 176
+on:
+  push:
+    branches: [android/private-sign-176]
+    paths: ['.github/workflows/private-sign-176.yml']
+permissions:
+  contents: read
+concurrency:
+  group: pixubi-private-signing-176
+  cancel-in-progress: false
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f13c98218d84a6017535e4d754ad9759b3dfd360
+          path: product
+          persist-credentials: false
+      - name: Generate a single-session encryption certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/public"
+          openssl req -x509 -newkey rsa:3072 -nodes -days 1 -subj "/CN=One time PIXUBI signing input" \
+            -keyout "$RUNNER_TEMP/overlay-key.pem" -out "$RUNNER_TEMP/public/overlay-cert.pem" >/dev/null 2>&1
+          printf '%s\n' "$GITHUB_RUN_ID" > "$RUNNER_TEMP/public/run-id.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PIXUBI-176-session-certificate
+          path: ${{ runner.temp }}/public/
+          retention-days: 1
+      - name: Fetch sealed content and verify pinned overlay hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATA_BRANCH: android/private-sign-176
+          EXPECTED_INPUT_SHA256: d6033c8f8f3a670a55ae81e1e921e29dfffe860f76a777434a6b72c08baa85d7
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          input_commit=''
+          for n in $(seq 1 65); do
+            input_commit=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$DATA_BRANCH" --jq '.object.sha' 2>/dev/null || true)
+            if [[ "$input_commit" =~ ^[0-9a-f]{40}$ ]] &&
+              gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/private-input/manifest.json?ref=$input_commit" > "$RUNNER_TEMP/input.json" 2>/dev/null; then
+                if jq -e --arg run "$GITHUB_RUN_ID" '.run == $run' "$RUNNER_TEMP/input.json" >/dev/null; then
+                  break
+                fi
+            fi
+            input_commit=''
+            sleep 12
+          done
+          test -n "$input_commit"
+          mkdir -p "$RUNNER_TEMP/parts"
+          export INPUT="$RUNNER_TEMP/input.json"
+          python - <<'PY' > "$RUNNER_TEMP/chunk-names.txt"
+          import json,os,re
+          data=json.load(open(os.environ['INPUT']))
+          assert data['run']==os.environ['GITHUB_RUN_ID']
+          chunks=data['chunks']
+          assert 1<=len(chunks)<=180
+          assert chunks==[f'part-{i:03d}' for i in range(len(chunks))]
+          assert re.fullmatch('[0-9a-f]{64}',data['cipherSha256'])
+          print(*chunks,sep='\n')
+          PY
+          : > "$RUNNER_TEMP/overlay.cms"
+          while IFS= read -r part; do
+            gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/private-input/$part?ref=$input_commit" > "$RUNNER_TEMP/parts/$part"
+            test "$(wc -c < "$RUNNER_TEMP/parts/$part")" -le 180000
+            cat "$RUNNER_TEMP/parts/$part" >> "$RUNNER_TEMP/overlay.cms"
+          done < "$RUNNER_TEMP/chunk-names.txt"
+          test "$(wc -c < "$RUNNER_TEMP/overlay.cms")" -le 8200000
+          echo "$(jq -r .cipherSha256 "$RUNNER_TEMP/input.json")  $RUNNER_TEMP/overlay.cms" | sha256sum -c
+          openssl cms -decrypt -binary -inform DER -in "$RUNNER_TEMP/overlay.cms" \
+            -recip "$RUNNER_TEMP/public/overlay-cert.pem" -inkey "$RUNNER_TEMP/overlay-key.pem" -out "$RUNNER_TEMP/overlay.tgz"
+          rm -f "$RUNNER_TEMP/overlay-key.pem"
+          echo "$EXPECTED_INPUT_SHA256  $RUNNER_TEMP/overlay.tgz" | sha256sum -c
+          python - <<'PY'
+          import os,pathlib,tarfile
+          root=pathlib.Path('product').resolve()
+          with tarfile.open(pathlib.Path(os.environ['RUNNER_TEMP'])/'overlay.tgz','r:gz') as tar:
+              for m in tar.getmembers():
+                  p=pathlib.PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts and p.parts[0] in ('app','docs')
+                  assert m.isfile()
+                  dst=root/p
+                  assert dst.resolve().is_relative_to(root)
+                  dst.parent.mkdir(parents=True,exist_ok=True)
+                  dst.write_bytes(tar.extractfile(m).read())
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Install Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          s="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | head -n 1)"
+          test -x "$s"
+          "$s" 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Build and sign the private APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PIXUBI_KEYSTORE_BASE64 }}
+          PIXUBI_KEYSTORE_PATH: ${{ runner.temp }}/pixubi-release.jks
+          PIXUBI_STORE_PASSWORD: ${{ secrets.PIXUBI_STORE_PASSWORD }}
+          PIXUBI_KEY_ALIAS: ${{ secrets.PIXUBI_KEY_ALIAS }}
+          PIXUBI_KEY_PASSWORD: ${{ secrets.PIXUBI_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          umask 077
+          trap 'rm -f "$PIXUBI_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$PIXUBI_KEYSTORE_PATH"
+          gradle -p product --no-daemon testReleaseUnitTest assembleRelease
+          apk=product/app/build/outputs/apk/release/app-release.apk
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          mkdir -p "$RUNNER_TEMP/delivery"
+          "$bt/aapt" dump badging "$apk" | grep -m1 "^package:" > "$RUNNER_TEMP/delivery/package.txt"
+          grep -F "name='com.pixubi.game.stable' versionCode='176' versionName='0.99.50'" "$RUNNER_TEMP/delivery/package.txt"
+          "$bt/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/delivery/signature.txt"
+          grep -F 'certificate SHA-256 digest: 9b02feeb6e45f21fa7ead613e07d16ebc7c557e8124956282b483bb43171d340' "$RUNNER_TEMP/delivery/signature.txt"
+          printf '%s' 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVIekNDQW9lZ0F3SUJBZ0lVVm5pNnUxWlhZNEE5WE1kM0J2TmY3THVqKy80d0RRWUpLb1pJaHZjTkFRRUwKQlFBd0h6RWRNQnNHQTFVRUF3d1VVRWxZVlVKSklIUmxjM1FnWkdWc2FYWmxjbmt3SGhjTk1qWXhNakExTWpBMApNRFF3V2hjTk1qY3dNVEEwTWpBME1EUXdXakFmTVIwd0d3WURWUVFEREJSUVNWaFZRa2tnZEdWemRDQmtaV3hwCmRtVnllVENDQWFJd0RRWUpLb1pJaHZjTkFRRUJCUUFEZ2dHUEFEQ0NBWW9DZ2dHQkFKMjc0anoxcm5sam11TlkKdjF4R3ZSU2RQRVFvdHl1UDk4dkIvSGxIbWh5N2hPQVF5NzV0Z200M3lzU29TbHdmaUw4QVYrQ2tqYVd2OFEzTApwVGdaZWlyVUJudEd4dUw1TW1FREd5WElZWGtwcEpoRkwydGdUNjNBeGwzQ2NVeVBhMStlVEtHVFpTbFU4MHM1CkM5VXlyUENoOXREa0M3TkZ5T2lSb2IrYzNOMGdjbHVFNmZGMEx3MEZLUU8yMzFHOFJzQ3FNbWFDVEYyZm9rSmQKYUdKaUlSRDVoTmltS2t5MlRPbVZ4bmtJWDBqVXF2QVlCTDloRFRhQUhoWmEyaGMzbmducC8wYkVid0NIVUxiRQpDZjExUnNUTitBVWNFcGJsQ1FGaFhpNS9Zejk1RFlMYzd3VmhrejRMMGdDSlQrV0d0LzNnazBaY0NzOHo4UVVVCnFRTFg4ek42ZFA2Q1BzS3BuWXhDcWp6WTV0eDFMK0lYdk5MamUrMzVpdjJZUDhCVXpERUI2bGJQR00rS3d0a2EKRVRNQ3JxR0p5a0U0U3dWbndzdDI1UVgyTnJaLzlOM09RV1JPTjN6QzBHV0ErYkVxUUVSYm9MWkk2aDh3U0tmWQpTSDlyc3hUK3BlVzcvZ3pkWmUrcW9oWk1GYWxHaDZxMThrYXZSMlFqL0RMaTUxVDZPUUlEQVFBQm8xTXdVVEFkCkJnTlZIUTRFRmdRVXB0ZkZNYnkzVGQxMEZXMzFweTVEMEM4Wlp6OHdId1lEVlIwakJCZ3dGb0FVcHRmRk1ieTMKVGQxMEZXMzFweTVEMEM4Wlp6OHdEd1lEVlIwVEFRSC9CQVV3QXdFQi96QU5CZ2txaGtpRzl3MEJBUXNGQUFPQwpBWUVBTnRISzdaelpQaFVvL0dDZmYzaWFLS2pSbEtDQllGMjlRajVpeXVLVEs5R21xMGQ4cDdiVEZHT24xZWJyCmlzVGpNaXR2eVRIRjllZ0xaa096QUkreUgrMGJYS1Y4Tm85Z0lMdHp4alg2TTZaM0JwV21Kak9XR2Iva2dSNHYKdkgxMmp3cnJ3WG1DTXlmdjZjb2NoSEpaWjMzWmN4N1I1U3BKcncza1V3elVHdzNYTHg0QlBWQVRaVUJXQTVIUgpuYzNRdGZRS3ZRVUhQaDlETXhHeU16QWJKSXA5K0twdUhpMFg3RGY4aVJsU3Q2UmFxTFBnNC94U25UWWdKcWFLCklKWUJxcVlEMnh2L0IxeWt4UDc0OFB0aGgzUU80NzZVNzB6T0t2MWlDYTQyek9IeEQyc1Awd3JyUmhjOXM0VG4KZ1huK1dOVXJVSzBQWlJiNVZXdEluVGdNSmFOSkNzOWV0czdmZTVBZTlheEprbmswam9ldjl4dzhvaTJQWlZKNApMNDd6ekxBZk1ianZYWXNkVUgwMTl2bmRyUXVCcW94azllRG0xbjY3YklKanduWGwxRWFST2VaRVhVeWRsQS90CkxGbkU5MXdFVFpkN3JPZkpXTzlHMVdlclgzeHBML0RLblpnbzRkZTFOOGlrUVl2eUcwVjZnbDNycEJRejdwd0EKMnE5VQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==' | base64 -d > "$RUNNER_TEMP/delivery-recipient.pem"
+          openssl cms -encrypt -binary -aes-256-gcm -outform DER -in "$apk" \
+            -recip "$RUNNER_TEMP/delivery-recipient.pem" -out "$RUNNER_TEMP/delivery/PIXUBI-176.apk.cms"
+          sha256sum "$apk" > "$RUNNER_TEMP/delivery/sha256.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PIXUBI-176-encrypted-delivery
+          path: ${{ runner.temp }}/delivery/
+          retention-days: 1
