@@ -7,6 +7,9 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -44,7 +47,10 @@ internal fun KageLivePreview(view: RobotView, action: RobotAction, face: RobotFa
     // The scene owns playback and pauses; do not start a second independent animation clock.
     val progress = if (phase.isFinite()) phase.coerceIn(0f, 1f) else 0f
     val index = (progress * currentFrames.size).toInt().coerceIn(0, currentFrames.lastIndex)
-    Canvas(modifier) {
+    Canvas(modifier.semantics {
+        contentDescription = "KAGE/MK1 live · ${action.name}"
+        stateDescription = "${index + 1}/8"
+    }) {
         val side = minOf(size.width, size.height).toInt().coerceAtLeast(1)
         drawImage(raster.render(currentFrames[index]).asImageBitmap(),
             dstOffset = androidx.compose.ui.unit.IntOffset((size.width.toInt()-side)/2, (size.height.toInt()-side)/2),

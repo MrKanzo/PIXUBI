@@ -83,6 +83,9 @@ jobs:
             adb shell am instrument -w -r -e targetVersion 169 -e class com.pixubi.game.KageImportDeviceTest#verifyUpgradeAndAllSixAnimations com.pixubi.game.stable.test/androidx.test.runner.AndroidJUnitRunner | tee validation/kage-six-actions.txt
             grep -F 'OK (1 test)' validation/kage-six-actions.txt
             adb pull /sdcard/Android/data/com.pixubi.game.stable/files/kage-verification validation/
+            adb shell am instrument -w -r -e class com.pixubi.game.KageLiveDeviceTest com.pixubi.game.stable.test/androidx.test.runner.AndroidJUnitRunner | tee validation/kage-live-renderer.txt
+            grep -F 'OK (1 test)' validation/kage-live-renderer.txt
+            adb pull /sdcard/Android/data/com.pixubi.game.stable/files/kage-live-verification validation/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
