@@ -32,4 +32,40 @@ debug signing key and package, seeds a representative world/pet/collection and
 This proves a debug-to-debug reinstall. It does not claim a production-signed
 167/168/169 upgrade or a physical phone test. No APK is uploaded or published.
 
-Local and emulator results are recorded after the checks complete.
+## Local verification — 2026-12-05 (Kyiv)
+
+Passed `testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
+compileReleaseKotlin` using JDK 17, Gradle 9.6.0, SDK 36. All 226 unit tests
+passed (zero failures, errors or skips). Lint has zero errors, with only the
+repository's existing warnings/hints. All 61 imported PNG files and the full
+selected form object match the source archive exactly. `git diff --check` passed.
+
+## Android emulator verification
+
+Passed on Android 35 x86_64 offline, including seeded predecessor-to-candidate
+`adb install -r`. The fixture's 15 preference stores, full WorldPet, archived
+pet, collection identity and private baseline file survived; the inspector then
+left every existing preference store unchanged. Both APKs used identical debug
+package/version/certificate. This is a debug-to-debug check, not a signed
+production upgrade or physical-device validation.
+
+All 58 layers decoded, three supplied neutral references matched on light and
+dark backgrounds, and 183 source frames matched an independent Canvas ancestor
+rotation oracle with transparent borders. Exact 240×240 exports were saved.
+Actual FRONT → LEFT → RIGHT → FRONT buttons, both check poses, neutral reset,
+play and pause passed. Three distinct neutral screen captures and returning
+FRONT matched. Android source frames and actual screen crops were visually
+reviewed: tablet remains attached; detail is preserved in this small-motion
+probe. No complete walking/attack cycle or large-angle joints are claimed.
+
+Run:
+https://github.com/MrKanzo/PIXUBI/actions/runs/47532717964
+for code commit `ff8633a061dee365235d73e9a3a4e1451c5277ef`.
+
+
+Artifact `Karto-MK2-rig-validation`, ID `15937653385`, 3,488,431 bytes.
+ZIP SHA-256: `16e0c8d709d204ea8d28edbc8ed5ab2fb6e6ba4b2c082cccec426ca3feea8943`.
+The downloaded archive digest was verified before reviewing its captures.
+Both instrumentation invocations returned `OK (1 test)`; the complete job
+finished successfully. No APK was uploaded/published, and no website, ESP32,
+SD or protected character renderer was modified.
