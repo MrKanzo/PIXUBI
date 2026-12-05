@@ -1003,6 +1003,10 @@ private fun RobotPreviewVisual(view:RobotView, action:RobotAction, face:RobotFac
         GlitchPreview(view,action,face,loadout,phase,showSockets,modifier)
         return
     }
+    if(loadout.series==RobotSeries.KAGE && loadout.tier==RobotTier.MK1) {
+        KapturPreview(view,KapturClipId.forAction(action),face,loadout,phase,showSockets,modifier)
+        return
+    }
     if(loadout.series==RobotSeries.KAGE) {
         KageSeriesPreview(view,action,face,loadout,phase,showSockets,modifier)
         return

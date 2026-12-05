@@ -12,10 +12,10 @@ import androidx.compose.ui.unit.dp
 @Composable internal fun EspDevPreview(){
     var imported by remember{mutableStateOf(true)}
     Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        FilterChip(imported,{imported=true},label={Text("KAGE · Учень")})
+        FilterChip(imported,{imported=true},label={Text("KAGE · Каптур")})
         FilterChip(!imported,{imported=false},label={Text("Genesis")})
     }
-    if(imported)KageSpritePreview() else GenesisDevPreview()
+    if(imported)KapturDevPreview() else GenesisDevPreview()
 }
 
 @Composable private fun GenesisDevPreview(){

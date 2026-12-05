@@ -31,7 +31,7 @@ internal object CompanionCatalog {
 internal data class KageDesign(val title:String,val scale:Float,val armor:Float,val scarfLength:Float,val headScale:Float,val legStretch:Float,val armStretch:Float)
 internal object KageCatalog {
     fun of(tier:RobotTier):KageDesign=when(tier) {
-        RobotTier.MK1->KageDesign("Учень",.78f,0f,34f,.85f,1.28f,1.08f)
+        RobotTier.MK1->KageDesign("Каптур",.78f,0f,34f,.85f,1.28f,1.08f)
         RobotTier.MK2->KageDesign("Розвідник",.87f,1f,48f,.81f,1.42f,1.14f)
         RobotTier.MK3->KageDesign("Тінь",.95f,2f,63f,.77f,1.57f,1.20f)
         RobotTier.MK4->KageDesign("Майстер тіней",1f,3f,78f,.73f,1.72f,1.26f)

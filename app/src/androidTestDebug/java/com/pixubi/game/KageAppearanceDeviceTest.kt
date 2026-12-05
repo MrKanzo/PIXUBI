@@ -22,7 +22,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Regression: supplied 0.2.0 sprites must not replace the accepted detailed game model. */
+/** Compare the live RobotPreview to independent art, never to the rejected vector model. */
 @RunWith(AndroidJUnit4::class)
 class KageAppearanceDeviceTest {
     private data class Scene(val name: String, val view: RobotView, val action: RobotAction,
@@ -56,7 +56,7 @@ class KageAppearanceDeviceTest {
                     if (frame.token == requestedToken) rendered.countDown()
                 }
                 val scene = frame.scene
-                if (frame.reference) KageSeriesPreview(scene.view, scene.action, scene.face,
+                if (frame.reference) KapturPreview(KageGait.view(scene.view,scene.action), KapturClipId.forAction(scene.action), scene.face,
                     scene.loadout, frame.phase, false, modifier)
                 else RobotPreview(scene.view, scene.action, scene.face,
                     scene.loadout, frame.phase, false, modifier)
@@ -101,6 +101,31 @@ class KageAppearanceDeviceTest {
         val failures = mutableListOf<String>()
         val report = JSONArray()
         try {
+            // The trace below checks game routing. This separate comparison checks art, using
+            // a test-only raster prepared from the independent source, not the loaded atlas.
+            for (view in RobotView.entries) {
+                val independent = inst.context.assets.open("kaptur-reference/${view.name}.png").use {
+                    requireNotNull(android.graphics.BitmapFactory.decodeStream(it))
+                }
+                val backdrop = Bitmap.createBitmap(240, 240, Bitmap.Config.ARGB_8888)
+                Canvas(backdrop).apply {
+                    drawColor(0xFF182940.toInt())
+                    drawBitmap(independent, 0f, 0f, null)
+                }
+                val actual = capture(Scene("REFERENCE_${view.name}", view, RobotAction.IDLE), 0f, false)
+                val matching = IntArray(240 * 240)
+                val captured = IntArray(240 * 240)
+                backdrop.getPixels(matching, 0, 240, 0, 0, 240, 240)
+                actual.getPixels(captured, 0, 240, 0, 0, 240, 240)
+                val differing = matching.indices.count { i ->
+                    listOf(0,8,16).any { shift ->
+                        kotlin.math.abs(((matching[i] ushr shift) and 255) - ((captured[i] ushr shift) and 255)) > 4
+                    }
+                }
+                assertTrue("Independent canonical sample ${view.name}: $differing pixels", differing < 100)
+                save(actual, "canonical-${view.name}.png")
+                independent.recycle(); backdrop.recycle(); actual.recycle()
+            }
             for (scene in scenes) {
                 val hashes = mutableSetOf<Int>()
                 for ((index, phase) in listOf(0f, .25f, .5f, .75f).withIndex()) {

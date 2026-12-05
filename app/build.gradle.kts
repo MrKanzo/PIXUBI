@@ -17,8 +17,8 @@ android {
         minSdk = 26
         targetSdk = 36
         buildConfigField("boolean", "PLAY_DISTRIBUTION", playDistribution.toString())
-        versionCode = 170
-        versionName = "0.99.45-kage-detail-test.1"
+        versionCode = 171
+        versionName = "0.99.46-kaptur-test.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // Release uses a permanent package ID. Debug is installed alongside it.
