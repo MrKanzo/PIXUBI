@@ -1003,10 +1003,6 @@ private fun RobotPreviewVisual(view:RobotView, action:RobotAction, face:RobotFac
         GlitchPreview(view,action,face,loadout,phase,showSockets,modifier)
         return
     }
-    if(loadout.series==RobotSeries.KAGE && KageLivePolicy.supports(view, action, face, loadout, showSockets)) {
-        KageLivePreview(view, action, face, loadout, phase, showSockets, modifier)
-        return
-    }
     if(loadout.series==RobotSeries.KAGE) {
         KageSeriesPreview(view,action,face,loadout,phase,showSockets,modifier)
         return

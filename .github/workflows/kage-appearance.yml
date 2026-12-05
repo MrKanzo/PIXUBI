@@ -2,6 +2,7 @@ name: Kage detailed appearance comparison
 on:
   push:
     branches: [android/kage-detail-fix]
+    paths: [app/src/**, .github/workflows/kage-appearance.yml]
   workflow_dispatch:
 permissions:
   contents: read
