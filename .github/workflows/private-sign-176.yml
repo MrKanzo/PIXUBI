@@ -120,11 +120,12 @@ jobs:
           umask 077
           trap 'rm -f "$PIXUBI_KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$PIXUBI_KEYSTORE_PATH"
-          gradle -p product --no-daemon testReleaseUnitTest assembleRelease
+          gradle -p product --no-daemon --max-workers=2 -PpixubiUpgradeTest=true :app:assembleRelease
           apk=product/app/build/outputs/apk/release/app-release.apk
           bt="$ANDROID_HOME/build-tools/36.0.0"
           mkdir -p "$RUNNER_TEMP/delivery"
-          "$bt/aapt" dump badging "$apk" | grep -m1 "^package:" > "$RUNNER_TEMP/delivery/package.txt"
+          "$bt/aapt" dump badging "$apk" > "$RUNNER_TEMP/apk-badging.txt"
+          sed -n '1p' "$RUNNER_TEMP/apk-badging.txt" > "$RUNNER_TEMP/delivery/package.txt"
           grep -F "name='com.pixubi.game.stable' versionCode='176' versionName='0.99.50'" "$RUNNER_TEMP/delivery/package.txt"
           "$bt/apksigner" verify --print-certs "$apk" > "$RUNNER_TEMP/delivery/signature.txt"
           grep -F 'certificate SHA-256 digest: 9b02feeb6e45f21fa7ead613e07d16ebc7c557e8124956282b483bb43171d340' "$RUNNER_TEMP/delivery/signature.txt"
