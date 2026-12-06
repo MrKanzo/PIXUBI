@@ -7,7 +7,7 @@ permissions:
   contents: read
 concurrency:
   group: pixubi-private-signing-186
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   sign:
     runs-on: ubuntu-latest
@@ -36,7 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DATA_BRANCH: android/private-sign-186
-          EXPECTED_INPUT_SHA256: 3861986854845d9507e358ae81c13992c1fe30d48bbcef77f84b51d75b77d53d
+          EXPECTED_INPUT_SHA256: adb00f64958dc11050782a37c83b0efd0fa21c58ec3f4b1ed99f1edb787f5938
         shell: bash
         run: |
           set -euo pipefail
