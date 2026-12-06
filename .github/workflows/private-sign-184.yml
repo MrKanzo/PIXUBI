@@ -120,7 +120,8 @@ jobs:
           umask 077
           trap 'rm -f "$PIXUBI_KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$PIXUBI_KEYSTORE_PATH"
-          gradle -p product --no-daemon --max-workers=2 -PpixubiUpgradeTest=true :app:testDebugUnitTest :app:assembleRelease
+          gradle -p product --no-daemon --max-workers=2 :app:testDebugUnitTest
+          gradle -p product --no-daemon --max-workers=2 -PpixubiUpgradeTest=true :app:assembleRelease
           apk=product/app/build/outputs/apk/release/app-release.apk
           bt="$ANDROID_HOME/build-tools/36.0.0"
           mkdir -p "$RUNNER_TEMP/delivery"
