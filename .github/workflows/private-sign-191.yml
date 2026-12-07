@@ -36,7 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           DATA_BRANCH: android/private-sign-191
-          EXPECTED_INPUT_SHA256: 31d5453c90fd65b42b29c130fd6320eaa582087322d82ad72d688960f2ee216e
+          EXPECTED_INPUT_SHA256: 347aa9638ea5d17cc479f1a8277adf554424604b443f4327d7113e1ed080ae0f
         shell: bash
         run: |
           set -euo pipefail
